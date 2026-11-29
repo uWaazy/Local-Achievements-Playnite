@@ -28,5 +28,11 @@ Because of that, **Local Achievements** is distributed exclusively through this 
 
 ## Usage
 
-* Right-click any supported game and open the **Local Achievements** submenu: **Sync Achievements** or **Sync Playtime**.
+* Right-click any supported game and open the **Local Achievements** submenu: **Sync Achievements**, **Playtime** (**Sync from Steam**, plus optional **Edit in Steam...** and **Send from Playnite to Steam**), or **Copy Diagnostic Report**.
 * The plugin will automatically scan for new games and sync data in the background upon application startup or library updates.
+
+## More Playnite Projects by uWaazy
+
+* **[Backloggd Sync](https://github.com/uWaazy/backloggd-sync-playnite)** — Syncs your Playnite playtime, completion status, ratings, and favorites with Backloggd.
+* **[Your Gamer Profile Sync](https://github.com/uWaazy/ygp-sync-playnite)** — Syncs your Playnite playtime with Your Gamer Profile.
+* **[Dune Crimson](https://github.com/uWaazy/dune-crimson)** — Custom theme for Playnite Desktop Mode.

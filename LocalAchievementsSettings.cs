@@ -8,6 +8,7 @@ namespace LocalAchievements
     {
         private bool enableAutoSyncOnStartup = true;
         private bool autoSyncPlaytime = true;
+        private bool syncAllSteamGamesPlaytime = false;
         private bool enableSteamPlaytimeEditor = false;
         private bool autoReapplyAchievements = true;
         private int updatePromptMode = 0;
@@ -16,6 +17,7 @@ namespace LocalAchievements
 
         public bool EnableAutoSyncOnStartup { get => enableAutoSyncOnStartup; set => SetValue(ref enableAutoSyncOnStartup, value); }
         public bool AutoSyncPlaytime { get => autoSyncPlaytime; set => SetValue(ref autoSyncPlaytime, value); }
+        public bool SyncAllSteamGamesPlaytime { get => syncAllSteamGamesPlaytime; set => SetValue(ref syncAllSteamGamesPlaytime, value); }
         public bool EnableSteamPlaytimeEditor { get => enableSteamPlaytimeEditor; set => SetValue(ref enableSteamPlaytimeEditor, value); }
         public bool AutoReapplyAchievements { get => autoReapplyAchievements; set => SetValue(ref autoReapplyAchievements, value); }
         public int UpdatePromptMode { get => updatePromptMode; set => SetValue(ref updatePromptMode, value); }

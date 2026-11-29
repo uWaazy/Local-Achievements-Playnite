@@ -53,6 +53,7 @@ namespace LocalAchievements
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
         {
             string section = "Local Achievements";
+            string playtimeSection = section + "|" + ResourceProvider.GetString("LOCLocalAchievementsPlaytimeMenuSection");
             string icon = Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "icon.png");
 
             yield return new GameMenuItem
@@ -65,7 +66,7 @@ namespace LocalAchievements
 
             yield return new GameMenuItem
             {
-                MenuSection = section,
+                MenuSection = playtimeSection,
                 Description = ResourceProvider.GetString("LOCLocalAchievementsSyncPlaytimeMenu"),
                 Icon = icon,
                 Action = (context) => SyncPlaytimeFromMenu(context)
@@ -75,7 +76,13 @@ namespace LocalAchievements
             {
                 yield return new GameMenuItem
                 {
-                    MenuSection = section,
+                    MenuSection = playtimeSection,
+                    Description = "-"
+                };
+
+                yield return new GameMenuItem
+                {
+                    MenuSection = playtimeSection,
                     Description = ResourceProvider.GetString("LOCLocalAchievementsEditPlaytimeMenu"),
                     Icon = icon,
                     Action = (context) => EditPlaytimeFromMenu(context)
@@ -83,12 +90,18 @@ namespace LocalAchievements
 
                 yield return new GameMenuItem
                 {
-                    MenuSection = section,
+                    MenuSection = playtimeSection,
                     Description = ResourceProvider.GetString("LOCLocalAchievementsPushPlaytimeMenu"),
                     Icon = icon,
                     Action = (context) => PushPlaytimeToSteamFromMenu(context)
                 };
             }
+
+            yield return new GameMenuItem
+            {
+                MenuSection = section,
+                Description = "-"
+            };
 
             yield return new GameMenuItem
             {
@@ -632,6 +645,7 @@ namespace LocalAchievements
         private void SyncPlaytimeFromMenu(GameMenuItemActionArgs context)
         {
             int synced = 0, skipped = 0, none = 0;
+            bool syncAll = _settingsVM.Settings.SyncAllSteamGamesPlaytime;
 
             PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
             {
@@ -640,7 +654,7 @@ namespace LocalAchievements
                 {
                     progress.Text = string.Format(ResourceProvider.GetString("LOCLocalAchievementsReadingData"), game.Name);
 
-                    if (_syncService.IsSteamToolsGame(game))
+                    if ((syncAll && game.PluginId == SteamPluginId) || _syncService.IsSteamToolsGame(game))
                     {
                         switch (_playtimeService.Sync(game))
                         {
@@ -657,6 +671,46 @@ namespace LocalAchievements
             PlayniteApi.Dialogs.ShowMessage(
                 string.Format(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeResult"), synced, skipped, none),
                 ResourceProvider.GetString("LOCLocalAchievementsPlaytimeTitle"));
+        }
+
+        private void SyncAllSteamPlaytimeFromSettings()
+        {
+            string title = ResourceProvider.GetString("LOCLocalAchievementsPlaytimeTitle");
+            if (!_settingsVM.Settings.SyncAllSteamGamesPlaytime)
+            {
+                PlayniteApi.Dialogs.ShowMessage(ResourceProvider.GetString("LOCLocalAchievementsSettingsSyncAllDisabled"), title);
+                return;
+            }
+
+            var steamGames = PlayniteApi.Database.Games
+                .Where(g => g.PluginId == SteamPluginId && !string.IsNullOrEmpty(g.GameId))
+                .ToList();
+
+            int synced = 0, skipped = 0, none = 0;
+
+            PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
+            {
+                progress.ProgressMaxValue = steamGames.Count;
+                foreach (var game in steamGames)
+                {
+                    if (progress.CancelToken.IsCancellationRequested) break;
+                    progress.Text = string.Format(ResourceProvider.GetString("LOCLocalAchievementsReadingData"), game.Name);
+
+                    switch (_playtimeService.Sync(game))
+                    {
+                        case PlaytimeSyncResult.Synced: synced++; break;
+                        case PlaytimeSyncResult.SkippedNotHigher: skipped++; break;
+                        default: none++; break;
+                    }
+                    progress.CurrentProgressValue++;
+                }
+            }, new GlobalProgressOptions(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeProgress"), true));
+
+            AdvancedLogger.Log($"[HORAS] Biblioteca Steam ({steamGames.Count} jogos): {synced} atualizados, {skipped} ignorados, {none} sem tempo na Steam.");
+
+            PlayniteApi.Dialogs.ShowMessage(
+                string.Format(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeResult"), synced, skipped, none),
+                title);
         }
 
         private void EditPlaytimeFromMenu(GameMenuItemActionArgs context)
@@ -982,8 +1036,11 @@ namespace LocalAchievements
                 {
                     VerificarEAdicionarTagSteamTools(game);
 
-                    if (_settingsVM.Settings.AutoSyncPlaytime && _syncService.IsSteamToolsGame(game))
+                    if ((_settingsVM.Settings.AutoSyncPlaytime && _syncService.IsSteamToolsGame(game))
+                        || _settingsVM.Settings.SyncAllSteamGamesPlaytime)
+                    {
                         _playtimeService.Sync(game);
+                    }
                 }
             }
             catch (Exception ex)
@@ -1085,7 +1142,7 @@ namespace LocalAchievements
             HandlePostUpdate();
             ScheduleUpdateCheck();
 
-            if (!_settingsVM.Settings.EnableAutoSyncOnStartup) return;
+            if (!_settingsVM.Settings.EnableAutoSyncOnStartup && !_settingsVM.Settings.SyncAllSteamGamesPlaytime) return;
 
             var token = _disposeCts.Token;
             Task.Run(async () =>
@@ -1105,25 +1162,32 @@ namespace LocalAchievements
                     {
                         if (token.IsCancellationRequested) return;
 
-                        VerificarEAdicionarTagSteamTools(game);
-
-                        if (_syncService.IsSteamToolsGame(game))
+                        if (_settingsVM.Settings.EnableAutoSyncOnStartup)
                         {
-                            checkedGames++;
-                            int count = _syncService.Sync(game, out string note);
-                            if (note != null) gamesWithNotes++;
-                            if (count > 0)
-                            {
-                                updatedGames++;
-                                MarkPendingDisplay(game, count);
-                            }
+                            VerificarEAdicionarTagSteamTools(game);
 
-                            if (_settingsVM.Settings.AutoSyncPlaytime)
-                                _playtimeService.Sync(game);
+                            if (_syncService.IsSteamToolsGame(game))
+                            {
+                                checkedGames++;
+                                int count = _syncService.Sync(game, out string note);
+                                if (note != null) gamesWithNotes++;
+                                if (count > 0)
+                                {
+                                    updatedGames++;
+                                    MarkPendingDisplay(game, count);
+                                }
+                            }
+                        }
+
+                        if ((_settingsVM.Settings.EnableAutoSyncOnStartup && _settingsVM.Settings.AutoSyncPlaytime && _syncService.IsSteamToolsGame(game))
+                            || _settingsVM.Settings.SyncAllSteamGamesPlaytime)
+                        {
+                            _playtimeService.Sync(game);
                         }
                     }
 
-                    AdvancedLogger.Log($"[STARTUP] {PluginInfo.Version}: checked {checkedGames} Steam Tools games, {updatedGames} updated, {gamesWithNotes} with notes (only changes are logged per game).");
+                    if (_settingsVM.Settings.EnableAutoSyncOnStartup)
+                        AdvancedLogger.Log($"[STARTUP] {PluginInfo.Version}: checked {checkedGames} Steam Tools games, {updatedGames} updated, {gamesWithNotes} with notes (only changes are logged per game).");
 
                     var selected = PlayniteApi.MainView.SelectedGames?.FirstOrDefault();
                     if (selected != null) RefreshPlayniteUI(selected);
@@ -1159,8 +1223,8 @@ namespace LocalAchievements
                         {
                             VerificarEAdicionarTagSteamTools(game);
 
-                            if (_settingsVM.Settings.AutoSyncPlaytime
-                                && _syncService.IsSteamToolsGame(game)
+                            if (((_settingsVM.Settings.AutoSyncPlaytime && _syncService.IsSteamToolsGame(game))
+                                || _settingsVM.Settings.SyncAllSteamGamesPlaytime)
                                 && _playtimeService.Sync(game) == PlaytimeSyncResult.Synced)
                             {
                                 PlayniteApi.Notifications.Add(new NotificationMessage(
@@ -1219,6 +1283,6 @@ namespace LocalAchievements
         }
 
         public override ISettings GetSettings(bool firstRunSettings) { return _settingsVM; }
-        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true)) { DataContext = _settingsVM }; }
+        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true), () => SyncAllSteamPlaytimeFromSettings()) { DataContext = _settingsVM }; }
     }
 }

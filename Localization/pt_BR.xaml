@@ -11,11 +11,12 @@
     <sys:String x:Key="LOCLocalAchievementsTrackerNotification">Steam Tools Tracker: {0} novas conquistas recuperadas para {1}!</sys:String>
 
     <sys:String x:Key="LOCLocalAchievementsSyncAchievementsMenu">Sincronizar Conquistas</sys:String>
-    <sys:String x:Key="LOCLocalAchievementsSyncPlaytimeMenu">Sincronizar Horas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsPlaytimeMenuSection">Horas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSyncPlaytimeMenu">Sincronizar da Steam (Steam → Playnite)</sys:String>
     <sys:String x:Key="LOCLocalAchievementsPlaytimeProgress">Sincronizando horas jogadas...</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsPlaytimeResult">Horas atualizadas pela Steam: {0}&#x0a;Ignorados (Playnite já tem tempo igual ou maior): {1}&#x0a;Sem horas na Steam: {2}</sys:String>
     <sys:String x:Key="LOCLocalAchievementsPlaytimeTitle">Local Achievements - Horas</sys:String>
-    <sys:String x:Key="LOCLocalAchievementsEditPlaytimeMenu">Editar Horas na Steam...</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsEditPlaytimeMenu">Editar na Steam...</sys:String>
     <sys:String x:Key="LOCLocalAchievementsEditPlaytimePrompt">Definir tempo de jogo na Steam para {0}:</sys:String>
     <sys:String x:Key="LOCLocalAchievementsEditPlaytimeHoursLabel">Horas:</sys:String>
     <sys:String x:Key="LOCLocalAchievementsEditPlaytimeMinutesLabel">Minutos (0–59):</sys:String>
@@ -32,9 +33,13 @@
     <sys:String x:Key="LOCLocalAchievementsSettingsAutoStartup">Sincronizar conquistas automaticamente ao iniciar o Playnite</sys:String>
     <sys:String x:Key="LOCLocalAchievementsSettingsAutoPlaytime">Atualizar horas pela Steam automaticamente (jogos novos e ao iniciar)</sys:String>
     <sys:String x:Key="LOCLocalAchievementsSettingsAutoPlaytimeHint">Para jogos do Steam Tools / Lua Tools: se a Steam tiver mais horas que o Playnite, o Playnite passa a usar o valor da Steam. Se o Playnite tiver igual ou mais, nada muda.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsSyncAllPlaytime">Sincronizar horas de TODOS os jogos Steam no Playnite (mesmo não instalados)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsSyncAllPlaytimeHint">Regra: só atualiza o Playnite quando o tempo da Steam (localconfig.vdf) for MAIOR que o tempo atual no Playnite. Se o Playnite já tiver igual ou mais horas, nada muda.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsSyncAllPlaytimeNow">Sincronizar horas de toda a biblioteca Steam agora</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsSyncAllDisabled">Ative a opção acima primeiro para sincronizar as horas de todos os jogos Steam.</sys:String>
     <sys:String x:Key="LOCLocalAchievementsSettingsSteamPlaytimeEditor">Ativar opções de editar horas na Steam no menu do jogo (Editar horas / Enviar horas do Playnite para a Steam)</sys:String>
     <sys:String x:Key="LOCLocalAchievementsSettingsSteamPlaytimeEditorHint">Opcional: mostra opções no botão direito para editar o tempo no localconfig.vdf da Steam ou enviar as horas do Playnite para a Steam em jogos Steam Tools / Lua Tools / GreenLuma.</sys:String>
-    <sys:String x:Key="LOCLocalAchievementsPushPlaytimeMenu">Enviar Horas do Playnite para a Steam</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsPushPlaytimeMenu">Enviar do Playnite para a Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsPushPlaytimeConfirm">Enviar o tempo do Playnite ({1}h {2:00}m / {3} min) para a Steam em {0}?</sys:String>
     <sys:String x:Key="LOCLocalAchievementsPushPlaytimeNotSteamTools">{0} não é um jogo Steam Tools / Lua Tools / GreenLuma (arquivo .lua não encontrado em stplug-in).</sys:String>
     <sys:String x:Key="LOCLocalAchievementsPlaytimeNotification">{0}: {1}h de tempo de jogo importadas da Steam.</sys:String>

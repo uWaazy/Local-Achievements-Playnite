@@ -10,7 +10,7 @@ namespace LocalAchievements
 {
     public class LocalAchievementsSettingsView : UserControl
     {
-        public LocalAchievementsSettingsView(Action checkForUpdates)
+        public LocalAchievementsSettingsView(Action checkForUpdates, Action syncAllPlaytime)
         {
             var title = new TextBlock
             {
@@ -45,6 +45,28 @@ namespace LocalAchievements
                 TextWrapping = TextWrapping.Wrap
             };
             hint.SetResourceReference(TextBlock.TextProperty, "LOCLocalAchievementsSettingsAutoPlaytimeHint");
+
+            var syncAllPlaytimeCheck = new CheckBox { Margin = new Thickness(0, 14, 0, 0) };
+            syncAllPlaytimeCheck.SetResourceReference(ContentControl.ContentProperty, "LOCLocalAchievementsSettingsSyncAllPlaytime");
+            syncAllPlaytimeCheck.SetBinding(CheckBox.IsCheckedProperty, new Binding("Settings.SyncAllSteamGamesPlaytime"));
+
+            var syncAllPlaytimeHint = new TextBlock
+            {
+                Margin = new Thickness(0, 6, 0, 0),
+                Opacity = 0.7,
+                TextWrapping = TextWrapping.Wrap
+            };
+            syncAllPlaytimeHint.SetResourceReference(TextBlock.TextProperty, "LOCLocalAchievementsSettingsSyncAllPlaytimeHint");
+
+            var syncAllPlaytimeBtn = new Button
+            {
+                Margin = new Thickness(0, 8, 0, 0),
+                Padding = new Thickness(14, 5, 14, 5),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            syncAllPlaytimeBtn.SetResourceReference(ContentControl.ContentProperty, "LOCLocalAchievementsSettingsSyncAllPlaytimeNow");
+            syncAllPlaytimeBtn.SetBinding(UIElement.IsEnabledProperty, new Binding("Settings.SyncAllSteamGamesPlaytime"));
+            syncAllPlaytimeBtn.Click += (sender, e) => syncAllPlaytime();
 
             var steamPlaytimeEditor = new CheckBox { Margin = new Thickness(0, 14, 0, 0) };
             steamPlaytimeEditor.SetResourceReference(ContentControl.ContentProperty, "LOCLocalAchievementsSettingsSteamPlaytimeEditor");
@@ -99,6 +121,9 @@ namespace LocalAchievements
             panel.Children.Add(autoStartup);
             panel.Children.Add(autoPlaytime);
             panel.Children.Add(hint);
+            panel.Children.Add(syncAllPlaytimeCheck);
+            panel.Children.Add(syncAllPlaytimeHint);
+            panel.Children.Add(syncAllPlaytimeBtn);
             panel.Children.Add(steamPlaytimeEditor);
             panel.Children.Add(steamPlaytimeEditorHint);
             panel.Children.Add(autoReapply);
