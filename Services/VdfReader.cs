@@ -159,6 +159,62 @@ namespace LocalAchievements.Services
             return results;
         }
 
+        public static Dictionary<string, double> ExtractStatValues(string statsFilePath)
+        {
+            var stats = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            if (!File.Exists(statsFilePath)) return stats;
+
+            try
+            {
+                byte[] data;
+                using (var fs = new FileStream(statsFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var ms = new MemoryStream())
+                {
+                    fs.CopyTo(ms);
+                    data = ms.ToArray();
+                }
+
+                var root = SteamSchemaReader.ParseBinaryVdf(data);
+                CollectStatValues(root, stats);
+            }
+            catch (Exception ex)
+            {
+                string masked = Regex.Replace(Path.GetFileName(statsFilePath) ?? "", @"UserGameStats_\d+_", "UserGameStats_<account>_");
+                AdvancedLogger.Log($"[FAIL] Failed to extract stat values from {masked}: {ex.Message}");
+            }
+
+            return stats;
+        }
+
+        private static void CollectStatValues(Dictionary<string, object> node, Dictionary<string, double> stats)
+        {
+            if (node == null) return;
+
+            foreach (var kv in node)
+            {
+                if (kv.Key.Equals("AchievementTimes", StringComparison.OrdinalIgnoreCase)
+                    || kv.Key.Equals("PendingChanges", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (kv.Value is Dictionary<string, object> child)
+                {
+                    if (IsNumeric(kv.Key) && child.TryGetValue("data", out object rawData))
+                    {
+                        if (rawData is int i) stats[kv.Key] = i;
+                        else if (rawData is float f) stats[kv.Key] = f;
+                        else if (rawData is long l) stats[kv.Key] = l;
+                        else if (rawData is ulong u) stats[kv.Key] = u;
+                    }
+                    else
+                    {
+                        CollectStatValues(child, stats);
+                    }
+                }
+            }
+        }
+
         private static bool IsNumeric(string str) => int.TryParse(str, out _);
 
         private static bool IsReserved(string word)

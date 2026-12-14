@@ -12,6 +12,11 @@ using System.Text.RegularExpressions;
 
 namespace LocalAchievements.Services
 {
+    public class SuccessStoryProgression {
+        public double Min { get; set; }
+        public double Max { get; set; }
+        public double Value { get; set; }
+    }
     public class SuccessStoryDatabase {
         public List<SuccessStoryAchievement> Items { get; set; }
         [JsonExtensionData] public IDictionary<string, JToken> Extra { get; set; }
@@ -32,6 +37,7 @@ namespace LocalAchievements.Services
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string CategoryRpcs3 { get; set; }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string CategoryShadPS4 { get; set; }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public bool? NoRarety { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public SuccessStoryProgression Progression { get; set; }
         [JsonExtensionData] public IDictionary<string, JToken> Extra { get; set; }
     }
 
@@ -51,12 +57,12 @@ namespace LocalAchievements.Services
 
         public string SuccessStoryDirectory => Path.Combine(_api.Paths.ExtensionsDataPath, SSGuid, "SuccessStory");
 
-        private static void BeginOwnWrite(string path)
+        internal static void BeginOwnWrite(string path)
         {
             lock (ownWritesLock) { activeOwnWrites.Add(path); }
         }
 
-        private static void EndOwnWrite(string path)
+        internal static void EndOwnWrite(string path)
         {
             DateTime written = DateTime.MinValue;
             try { written = File.GetLastWriteTimeUtc(path); } catch { }
@@ -249,22 +255,28 @@ namespace LocalAchievements.Services
 
         public int Sync(Game game)
         {
-            return Sync(game, out _);
+            return Sync(game, out _, out _);
         }
 
         private static readonly object syncLock = new object();
 
         public int Sync(Game game, out string reason)
         {
+            return Sync(game, out reason, out _);
+        }
+
+        public int Sync(Game game, out string reason, out int progressUpdated)
+        {
             lock (syncLock)
             {
-                return SyncCore(game, out reason);
+                return SyncCore(game, out reason, out progressUpdated);
             }
         }
 
-        private int SyncCore(Game game, out string reason)
+        private int SyncCore(Game game, out string reason, out int progressUpdated)
         {
             reason = null;
+            progressUpdated = 0;
             try
             {
                 string steamPath = GetSteamPath();
@@ -292,8 +304,10 @@ namespace LocalAchievements.Services
 
                 var schemaMap = VdfReader.LoadSchemaTranslation(schemaPath);
                 var localAch = VdfReader.ExtractAchievements(binPath, schemaMap);
+                var progressRules = SteamSchemaReader.ReadProgressRules(schemaPath);
+                var statValues = progressRules.Count > 0 ? VdfReader.ExtractStatValues(binPath) : new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
-                if (localAch.Count == 0)
+                if (localAch.Count == 0 && statValues.Count == 0)
                 {
                     reason = Fail(game, $"No unlocked achievements found in {MaskAccount(Path.GetFileName(binPath))} (schema entries: {schemaMap.Count}). Normal if nothing is unlocked yet; otherwise the file format may not be recognized.", true);
                     return 0;
@@ -363,9 +377,19 @@ namespace LocalAchievements.Services
                         updated++;
                         matches.Add($"'{keyToSearch}' -> {unlockDate:yyyy-MM-dd HH:mm:ss}");
                     }
+                    else if (progressRules.Count > 0 && statValues.Count > 0)
+                    {
+                        var rule = progressRules.FirstOrDefault(r => IsPerfectMatch(r.ApiName, keyToSearch));
+                        if (rule != null && statValues.TryGetValue(rule.StatId, out double rawVal) && rawVal > rule.MinVal)
+                        {
+                            double clamped = ClampLockedProgress(rawVal, rule.MinVal, rule.MaxVal, rule.IsFloat);
+                            if (clamped > rule.MinVal && ApplyProgressionIfChanged(ach, rule.MinVal, rule.MaxVal, clamped))
+                                progressUpdated++;
+                        }
+                    }
                 }
 
-                if (updated > 0 || builtFromSchema)
+                if (updated > 0 || builtFromSchema || progressUpdated > 0)
                 {
                     BeginOwnWrite(jsonPath);
                     try
@@ -376,9 +400,16 @@ namespace LocalAchievements.Services
                     {
                         EndOwnWrite(jsonPath);
                     }
-                    if (updated <= 10)
-                        foreach (var m in matches) AdvancedLogger.Log($"[MATCH] {game.Name}: {m}");
-                    AdvancedLogger.Log($"[OK] {game.Name}: {updated} achievements injected into SuccessStory.");
+                    if (updated > 0)
+                    {
+                        if (updated <= 10)
+                            foreach (var m in matches) AdvancedLogger.Log($"[MATCH] {game.Name}: {m}");
+                        AdvancedLogger.Log($"[OK] {game.Name}: {updated} achievements injected into SuccessStory.");
+                    }
+                    if (progressUpdated > 0)
+                    {
+                        AdvancedLogger.Log($"[PROGRESS] {game.Name}: {progressUpdated} locked achievement progress bars updated from Steam stats.");
+                    }
                 }
                 else
                 {
@@ -523,6 +554,37 @@ namespace LocalAchievements.Services
                     FindAchievementFiles(sub, depth + 1, maxDepth, hits, ref scanned);
             }
             catch { }
+        }
+
+        internal static double ClampLockedProgress(double value, double min, double max, bool isFloat)
+        {
+            if (value <= min) return min;
+            if (value < max) return value;
+
+            double step = isFloat ? 0.01 : 1.0;
+            if (max - min <= step) return min + ((max - min) * 0.99);
+            return max - step;
+        }
+
+        internal static bool ApplyProgressionIfChanged(SuccessStoryAchievement ach, double min, double max, double value)
+        {
+            if (ach == null || max <= min) return false;
+
+            if (ach.Progression != null
+                && Math.Abs(ach.Progression.Min - min) < 0.001
+                && Math.Abs(ach.Progression.Max - max) < 0.001
+                && Math.Abs(ach.Progression.Value - value) < 0.001)
+            {
+                return false;
+            }
+
+            ach.Progression = new SuccessStoryProgression
+            {
+                Min = min,
+                Max = max,
+                Value = value
+            };
+            return true;
         }
 
         private bool IsPerfectMatch(string localKey, string jsonApiName)

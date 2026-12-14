@@ -16,9 +16,127 @@ namespace LocalAchievements.Services
         public string IconGrayUrl { get; set; }
     }
 
+    public class SchemaProgressRule
+    {
+        public string ApiName { get; set; }
+        public string StatId { get; set; }
+        public bool IsFloat { get; set; }
+        public double MinVal { get; set; }
+        public double MaxVal { get; set; }
+    }
+
     public static class SteamSchemaReader
     {
         private const string ImageBase = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/";
+
+        public static Dictionary<string, object> ParseBinaryVdf(byte[] data)
+        {
+            int pos = 0;
+            return ParseBlock(data, ref pos);
+        }
+
+        public static List<SchemaProgressRule> ReadProgressRules(string schemaPath)
+        {
+            var rules = new List<SchemaProgressRule>();
+            if (!File.Exists(schemaPath)) return rules;
+
+            try
+            {
+                byte[] data;
+                using (var fs = new FileStream(schemaPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var ms = new MemoryStream())
+                {
+                    fs.CopyTo(ms);
+                    data = ms.ToArray();
+                }
+
+                var root = ParseBinaryVdf(data);
+                var app = root.Values.OfType<Dictionary<string, object>>().FirstOrDefault();
+                var stats = Child(app, "stats");
+                if (stats == null) return rules;
+
+                var statNameToId = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var statIdIsFloat = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var block in stats)
+                {
+                    var blockNode = block.Value as Dictionary<string, object>;
+                    if (blockNode == null) continue;
+
+                    string blockType = Text(blockNode, "type") ?? "";
+                    if (string.Equals(blockType, "ACHIEVEMENTS", StringComparison.OrdinalIgnoreCase) || blockType == "4")
+                        continue;
+
+                    string statName = Text(blockNode, "name");
+                    if (string.IsNullOrEmpty(statName)) continue;
+
+                    bool isFloat = string.Equals(blockType, "FLOAT", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(blockType, "AVGRATE", StringComparison.OrdinalIgnoreCase)
+                        || blockType == "2"
+                        || blockType == "3";
+
+                    statNameToId[statName] = block.Key;
+                    statIdIsFloat[block.Key] = isFloat;
+                }
+
+                foreach (var block in OrderedByNumber(stats))
+                {
+                    var blockNode = block.Value as Dictionary<string, object>;
+                    if (blockNode == null) continue;
+
+                    string blockType = Text(blockNode, "type") ?? "";
+                    if (!string.Equals(blockType, "ACHIEVEMENTS", StringComparison.OrdinalIgnoreCase) && blockType != "4")
+                        continue;
+
+                    var bits = Child(blockNode, "bits");
+                    if (bits == null) continue;
+
+                    foreach (var bit in OrderedByNumber(bits))
+                    {
+                        var node = bit.Value as Dictionary<string, object>;
+                        string apiName = Text(node, "name");
+                        if (string.IsNullOrEmpty(apiName)) continue;
+
+                        var progress = Child(node, "progress");
+                        if (progress == null) continue;
+
+                        double minVal = ParseDouble(Text(progress, "min_val"), 0.0);
+                        double maxVal = ParseDouble(Text(progress, "max_val"), 0.0);
+                        if (maxVal <= minVal || maxVal <= 0.0) continue;
+
+                        var valueNode = Child(progress, "value");
+                        if (valueNode == null) continue;
+
+                        string op = Text(valueNode, "operation") ?? "";
+                        if (!string.Equals(op, "statvalue", StringComparison.OrdinalIgnoreCase)) continue;
+
+                        string operand1 = Text(valueNode, "operand1");
+                        if (string.IsNullOrEmpty(operand1) || !statNameToId.TryGetValue(operand1, out string statId))
+                            continue;
+
+                        rules.Add(new SchemaProgressRule
+                        {
+                            ApiName = apiName,
+                            StatId = statId,
+                            IsFloat = statIdIsFloat.TryGetValue(statId, out bool f) && f,
+                            MinVal = minVal,
+                            MaxVal = maxVal
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return rules;
+        }
+
+        private static double ParseDouble(string text, double fallback)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return fallback;
+            return double.TryParse(text.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v)
+                ? v
+                : fallback;
+        }
 
         public static List<SchemaAchievement> ReadAchievements(string schemaPath, string appId, string steamLanguage)
         {

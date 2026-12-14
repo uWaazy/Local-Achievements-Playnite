@@ -3,6 +3,7 @@ using Playnite.SDK.Events;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using LocalAchievements.Services;
+using LocalAchievements.Views;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,7 @@ namespace LocalAchievements
         private static readonly ILogger logger = LogManager.GetLogger();
         private SuccessStorySyncService _syncService;
         private SteamPlaytimeService _playtimeService;
+        private CustomRunnerSyncService _customRunnerService;
         private readonly LocalAchievementsSettingsViewModel _settingsVM;
         private UpdateService _updateService;
         private FileSystemWatcher _successStoryWatcher;
@@ -47,6 +49,7 @@ namespace LocalAchievements
             _settingsVM = new LocalAchievementsSettingsViewModel(this);
             _syncService = new SuccessStorySyncService(api);
             _playtimeService = new SteamPlaytimeService(api);
+            _customRunnerService = new CustomRunnerSyncService(api, GetPluginUserDataPath());
             _updateService = new UpdateService(Path.GetDirectoryName(typeof(LocalAchievements).Assembly.Location), () => _settingsVM.Settings.UpdateFeedUrl);
         }
 
@@ -95,6 +98,31 @@ namespace LocalAchievements
                     Icon = icon,
                     Action = (context) => PushPlaytimeToSteamFromMenu(context)
                 };
+            }
+
+            if (_settingsVM.Settings.EnableCustomRunnerTracking && args?.Games != null)
+            {
+                var exePaths = _settingsVM.Settings.GetActiveRunnerExePaths();
+                if (args.Games.Any(g => _customRunnerService.MatchesConfiguredRunner(g, exePaths) || _customRunnerService.HasSavedState(g.Id)))
+                {
+                    string runnerSection = section + "|" + ResourceProvider.GetString("LOCLocalAchievementsRunnerMenuSection");
+
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = runnerSection,
+                        Description = ResourceProvider.GetString("LOCLocalAchievementsRunnerViewMenu"),
+                        Icon = icon,
+                        Action = (context) => OpenCustomRunnerViewerFromMenu(context)
+                    };
+
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = runnerSection,
+                        Description = ResourceProvider.GetString("LOCLocalAchievementsRunnerSyncMenu"),
+                        Icon = icon,
+                        Action = (context) => SyncCustomRunnerFromMenu(context)
+                    };
+                }
             }
 
             yield return new GameMenuItem
@@ -238,21 +266,37 @@ namespace LocalAchievements
                 try
                 {
                     var game = PlayniteApi.Database.Games.Get(id);
-                    if (game == null || !_syncService.IsSteamToolsGame(game)) continue;
+                    if (game == null) continue;
 
-                    int count = _syncService.Sync(game, out string note);
-
-                    if (count > 0)
+                    if (_syncService.IsSteamToolsGame(game))
                     {
-                        var info = new RestoredGameInfo { GameId = game.Id, Name = game.Name, Count = count };
-                        restoredItems.Add(info);
-                        MarkPendingDisplay(game, count);
-                        AdvancedLogger.Log($"[REAPPLY] {game.Name}: SuccessStory data changed; {count} achievements restored.");
+                        int count = _syncService.Sync(game, out string note);
+
+                        if (count > 0)
+                        {
+                            var info = new RestoredGameInfo { GameId = game.Id, Name = game.Name, Count = count };
+                            restoredItems.Add(info);
+                            MarkPendingDisplay(game, count);
+                            AdvancedLogger.Log($"[REAPPLY] {game.Name}: SuccessStory data changed; {count} achievements restored.");
+                        }
+                        else if (note != null && note.StartsWith("Unexpected error", StringComparison.Ordinal) && MarkReapplyRetry(id))
+                        {
+                            lock (_reapplyLock) { _pendingReapply.Add(id); }
+                            retryScheduled = true;
+                        }
                     }
-                    else if (note != null && note.StartsWith("Unexpected error", StringComparison.Ordinal) && MarkReapplyRetry(id))
+                    else if (_settingsVM.Settings.EnableCustomRunnerTracking && _customRunnerService.HasSavedState(id))
                     {
-                        lock (_reapplyLock) { _pendingReapply.Add(id); }
-                        retryScheduled = true;
+                        var mode = (CustomRunnerPlatformMode)_settingsVM.Settings.CustomRunnerPlatformMode;
+                        var rep = _customRunnerService.SyncGame(game, _settingsVM.Settings.GetActiveRunnerExePaths(), mode, _settingsVM.Settings.CustomRunnerSavesPath);
+                        int restored = rep.NewlyUnlocked + rep.RestoredFromState;
+                        if (restored > 0)
+                        {
+                            var info = new RestoredGameInfo { GameId = game.Id, Name = game.Name, Count = restored };
+                            restoredItems.Add(info);
+                            MarkPendingDisplay(game, restored);
+                            AdvancedLogger.Log($"[REAPPLY] {game.Name}: restored {restored} local runner achievements after SuccessStory refresh.");
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -686,7 +730,7 @@ namespace LocalAchievements
                 .Where(g => g.PluginId == SteamPluginId && !string.IsNullOrEmpty(g.GameId))
                 .ToList();
 
-            int synced = 0, skipped = 0, none = 0;
+            int synced = 0, skipped = 0, none = 0, achUnlocked = 0, progressBars = 0;
 
             PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
             {
@@ -702,15 +746,166 @@ namespace LocalAchievements
                         case PlaytimeSyncResult.SkippedNotHigher: skipped++; break;
                         default: none++; break;
                     }
+
+                    if (_syncService.IsSteamToolsGame(game))
+                    {
+                        int unlockedCount = _syncService.Sync(game, out _, out int progCount);
+                        achUnlocked += unlockedCount;
+                        progressBars += progCount;
+                        if (unlockedCount > 0) MarkPendingDisplay(game, unlockedCount);
+                    }
+
                     progress.CurrentProgressValue++;
                 }
             }, new GlobalProgressOptions(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeProgress"), true));
 
-            AdvancedLogger.Log($"[HORAS] Biblioteca Steam ({steamGames.Count} jogos): {synced} atualizados, {skipped} ignorados, {none} sem tempo na Steam.");
+            AdvancedLogger.Log($"[HORAS] Biblioteca Steam ({steamGames.Count} jogos): {synced} atualizados, {skipped} ignorados, {none} sem tempo na Steam (conquistas: +{achUnlocked}, progresso: {progressBars}).");
 
-            PlayniteApi.Dialogs.ShowMessage(
-                string.Format(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeResult"), synced, skipped, none),
-                title);
+            string resultMsg = string.Format(ResourceProvider.GetString("LOCLocalAchievementsPlaytimeResult"), synced, skipped, none);
+            if (achUnlocked > 0 || progressBars > 0)
+            {
+                string extra = string.Format(ResourceProvider.GetString("LOCLocalAchievementsProgressRestartPrompt"), progressBars + achUnlocked);
+                var answer = PlayniteApi.Dialogs.ShowMessage(resultMsg + "\n\n" + extra, title, System.Windows.MessageBoxButton.YesNo);
+                if (answer == System.Windows.MessageBoxResult.Yes) RestartPlaynite();
+            }
+            else
+            {
+                PlayniteApi.Dialogs.ShowMessage(resultMsg, title);
+            }
+        }
+
+        private void SyncCustomRunnerFromSettings()
+        {
+            string title = ResourceProvider.GetString("LOCLocalAchievementsRunnerMenuSection");
+            try
+            {
+                if (!_settingsVM.Settings.EnableCustomRunnerTracking)
+                {
+                    PlayniteApi.Dialogs.ShowMessage(ResourceProvider.GetString("LOCLocalAchievementsRunnerDisabled"), title);
+                    return;
+                }
+
+                var exePaths = _settingsVM.Settings.GetActiveRunnerExePaths();
+                var targets = PlayniteApi.Database.Games
+                    .Where(g => _customRunnerService.MatchesConfiguredRunner(g, exePaths) || _customRunnerService.HasSavedState(g.Id))
+                    .ToList();
+
+                if (targets.Count == 0)
+                {
+                    var selected = PlayniteApi.MainView.SelectedGames?.FirstOrDefault();
+                    if (selected != null) targets.Add(selected);
+                }
+
+                if (targets.Count == 0)
+                {
+                    PlayniteApi.Dialogs.ShowMessage(ResourceProvider.GetString("LOCLocalAchievementsRunnerNoGameFound"), title);
+                    return;
+                }
+
+                RunCustomRunnerSync(targets, title);
+            }
+            catch (Exception ex)
+            {
+                AdvancedLogger.Log($"[RAGE9] SyncCustomRunnerFromSettings failed: {ex.Message}");
+                PlayniteApi.Dialogs.ShowErrorMessage(ex.Message, title);
+            }
+        }
+
+        private void SyncCustomRunnerFromMenu(GameMenuItemActionArgs context)
+        {
+            var games = context.Games?.Where(g => g != null).ToList();
+            if (games == null || games.Count == 0) return;
+
+            string title = ResourceProvider.GetString("LOCLocalAchievementsRunnerMenuSection");
+            RunCustomRunnerSync(games, title);
+        }
+
+        private void RunCustomRunnerSync(List<Game> games, string title)
+        {
+            var mode = (CustomRunnerPlatformMode)_settingsVM.Settings.CustomRunnerPlatformMode;
+            var exePaths = _settingsVM.Settings.GetActiveRunnerExePaths();
+            int totalNew = 0;
+            int totalRestored = 0;
+            int totalUnlocked = 0;
+            int totalCount = 0;
+            string platform = "";
+            string lastError = null;
+
+            PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
+            {
+                progress.ProgressMaxValue = games.Count;
+                foreach (var game in games)
+                {
+                    if (progress.CancelToken.IsCancellationRequested) break;
+                    progress.Text = string.Format(ResourceProvider.GetString("LOCLocalAchievementsReadingData"), game.Name);
+
+                    var rep = _customRunnerService.SyncGame(game, exePaths, mode, _settingsVM.Settings.CustomRunnerSavesPath);
+                    if (!string.IsNullOrEmpty(rep.Error))
+                    {
+                        lastError = $"{game.Name}: {rep.Error}";
+                    }
+                    else
+                    {
+                        totalNew += rep.NewlyUnlocked;
+                        totalRestored += rep.RestoredFromState;
+                        totalUnlocked += rep.TotalUnlocked;
+                        totalCount += rep.TotalAchievements;
+                        platform = rep.DetectedPlatform;
+                        if (rep.NewlyUnlocked + rep.RestoredFromState > 0)
+                            MarkPendingDisplay(game, rep.NewlyUnlocked + rep.RestoredFromState);
+                    }
+
+                    progress.CurrentProgressValue++;
+                }
+            }, new GlobalProgressOptions(ResourceProvider.GetString("LOCLocalAchievementsSyncProgress"), true));
+
+            if (totalCount == 0 && !string.IsNullOrEmpty(lastError))
+            {
+                PlayniteApi.Dialogs.ShowErrorMessage(lastError, title);
+                return;
+            }
+
+            int totalApplied = totalNew + totalRestored;
+            string summary = string.Format(
+                ResourceProvider.GetString("LOCLocalAchievementsRunnerSyncResult"),
+                platform,
+                totalUnlocked,
+                totalCount,
+                totalNew,
+                totalRestored);
+
+            if (totalApplied > 0)
+            {
+                var answer = PlayniteApi.Dialogs.ShowMessage(
+                    summary + "\n\n" + string.Format(ResourceProvider.GetString("LOCLocalAchievementsRestartPrompt"), totalApplied),
+                    title,
+                    System.Windows.MessageBoxButton.YesNo);
+
+                if (answer == System.Windows.MessageBoxResult.Yes)
+                    RestartPlaynite();
+            }
+            else
+            {
+                PlayniteApi.Dialogs.ShowMessage(summary, title);
+            }
+        }
+
+        private void OpenCustomRunnerViewerFromMenu(GameMenuItemActionArgs context)
+        {
+            var game = context.Games?.FirstOrDefault();
+            if (game == null) return;
+
+            var mode = (CustomRunnerPlatformMode)_settingsVM.Settings.CustomRunnerPlatformMode;
+            var viewer = new CustomRunnerAchievementsViewer(
+                PlayniteApi,
+                _customRunnerService,
+                game,
+                _settingsVM.Settings.GetActiveRunnerExePaths(),
+                _settingsVM.Settings.CustomRunnerSavesPath,
+                mode,
+                () => MarkPendingDisplay(game));
+
+            viewer.ShowDialog();
         }
 
         private void EditPlaytimeFromMenu(GameMenuItemActionArgs context)
@@ -944,6 +1139,7 @@ namespace LocalAchievements
         {
             var gameToRefresh = context.Games.FirstOrDefault();
             int totalUpdated = 0;
+            int totalProgress = 0;
             var failures = new List<string>();
 
             PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
@@ -958,7 +1154,8 @@ namespace LocalAchievements
 
                     if (_syncService.IsSteamToolsGame(game))
                     {
-                        int count = _syncService.Sync(game, out string reason);
+                        int count = _syncService.Sync(game, out string reason, out int progCount);
+                        totalProgress += progCount;
                         if (count > 0)
                         {
                             game.Modified = DateTime.Now;
@@ -966,7 +1163,7 @@ namespace LocalAchievements
                             totalUpdated += count;
                             MarkPendingDisplay(game, count);
                         }
-                        else if (!string.IsNullOrEmpty(reason))
+                        else if (progCount == 0 && !string.IsNullOrEmpty(reason))
                         {
                             failures.Add($"{game.Name}: {reason}");
                         }
@@ -1003,6 +1200,18 @@ namespace LocalAchievements
                         await Task.Delay(2000);
                         RefreshPlayniteUI(gameToRefresh);
                     });
+                }
+            }
+            else if (totalProgress > 0)
+            {
+                var answer = PlayniteApi.Dialogs.ShowMessage(
+                    string.Format(ResourceProvider.GetString("LOCLocalAchievementsProgressRestartPrompt"), totalProgress),
+                    ResourceProvider.GetString("LOCLocalAchievementsSyncComplete"),
+                    System.Windows.MessageBoxButton.YesNo);
+
+                if (answer == System.Windows.MessageBoxResult.Yes)
+                {
+                    RestartPlaynite();
                 }
             }
             else if (PendingDisplayInfos(context.Games.Select(g => g.Id)).Count > 0)
@@ -1131,6 +1340,36 @@ namespace LocalAchievements
                     }
                 }, token);
             }
+            else if (_settingsVM.Settings.EnableCustomRunnerTracking
+                && args.Game != null
+                && (_customRunnerService.MatchesConfiguredRunner(args.Game, _settingsVM.Settings.GetActiveRunnerExePaths())
+                    || _customRunnerService.HasSavedState(args.Game.Id)))
+            {
+                var token = _disposeCts.Token;
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        await Task.Delay(3000, token);
+                        if (token.IsCancellationRequested) return;
+
+                        var mode = (CustomRunnerPlatformMode)_settingsVM.Settings.CustomRunnerPlatformMode;
+                        var rep = _customRunnerService.SyncGame(args.Game, _settingsVM.Settings.GetActiveRunnerExePaths(), mode, _settingsVM.Settings.CustomRunnerSavesPath);
+                        int applied = rep.NewlyUnlocked + rep.RestoredFromState;
+                        if (applied > 0)
+                        {
+                            MarkPendingDisplay(args.Game, applied);
+                            string notifText = string.Format(ResourceProvider.GetString("LOCLocalAchievementsTrackerNotification"), applied, args.Game.Name);
+                            PlayniteApi.Notifications.Add(new NotificationMessage(Guid.NewGuid().ToString(), notifText, NotificationType.Info, () => PromptRestartForPending()));
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        AdvancedLogger.Log($"[RAGE9] OnGameStopped sync failed for {args.Game?.Name}: {ex.Message}");
+                    }
+                }, token);
+            }
         }
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
@@ -1156,7 +1395,7 @@ namespace LocalAchievements
                         .Where(g => g.PluginId == SteamPluginId)
                         .ToList();
 
-                    int checkedGames = 0, updatedGames = 0, gamesWithNotes = 0;
+                    int checkedGames = 0, updatedGames = 0, gamesWithNotes = 0, progressGames = 0, totalProgressBars = 0;
 
                     foreach (var game in steamGames)
                     {
@@ -1169,12 +1408,17 @@ namespace LocalAchievements
                             if (_syncService.IsSteamToolsGame(game))
                             {
                                 checkedGames++;
-                                int count = _syncService.Sync(game, out string note);
+                                int count = _syncService.Sync(game, out string note, out int progCount);
                                 if (note != null) gamesWithNotes++;
                                 if (count > 0)
                                 {
                                     updatedGames++;
                                     MarkPendingDisplay(game, count);
+                                }
+                                if (progCount > 0)
+                                {
+                                    progressGames++;
+                                    totalProgressBars += progCount;
                                 }
                             }
                         }
@@ -1187,7 +1431,30 @@ namespace LocalAchievements
                     }
 
                     if (_settingsVM.Settings.EnableAutoSyncOnStartup)
-                        AdvancedLogger.Log($"[STARTUP] {PluginInfo.Version}: checked {checkedGames} Steam Tools games, {updatedGames} updated, {gamesWithNotes} with notes (only changes are logged per game).");
+                        AdvancedLogger.Log($"[STARTUP] {PluginInfo.Version}: checked {checkedGames} Steam Tools games, {updatedGames} updated, {progressGames} with progress ({totalProgressBars} bars), {gamesWithNotes} with notes (only changes are logged per game).");
+
+                    if (totalProgressBars > 0)
+                    {
+                        string progNotif = string.Format(
+                            ResourceProvider.GetString("LOCLocalAchievementsProgressUpdatedNotification"),
+                            totalProgressBars,
+                            progressGames);
+
+                        PlayniteApi.Notifications.Add(new NotificationMessage(
+                            "LocalAchievements.ProgressUpdated",
+                            progNotif,
+                            NotificationType.Info,
+                            () =>
+                            {
+                                var answer = PlayniteApi.Dialogs.ShowMessage(
+                                    string.Format(ResourceProvider.GetString("LOCLocalAchievementsProgressRestartPrompt"), totalProgressBars),
+                                    ResourceProvider.GetString("LOCLocalAchievementsSyncComplete"),
+                                    System.Windows.MessageBoxButton.YesNo);
+
+                                if (answer == System.Windows.MessageBoxResult.Yes)
+                                    RestartPlaynite();
+                            }));
+                    }
 
                     var selected = PlayniteApi.MainView.SelectedGames?.FirstOrDefault();
                     if (selected != null) RefreshPlayniteUI(selected);
@@ -1283,6 +1550,6 @@ namespace LocalAchievements
         }
 
         public override ISettings GetSettings(bool firstRunSettings) { return _settingsVM; }
-        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true), () => SyncAllSteamPlaytimeFromSettings()) { DataContext = _settingsVM }; }
+        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true), () => SyncAllSteamPlaytimeFromSettings(), () => SyncCustomRunnerFromSettings(), () => PlayniteApi.Dialogs.SelectFolder()) { DataContext = _settingsVM }; }
     }
 }

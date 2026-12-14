@@ -77,4 +77,39 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsReappliedPromptMultiple">Achievements were found and restored for the following games:&#x0a;{0}&#x0a;&#x0a;Total restored achievements: {1}.&#x0a;SuccessStory requires restarting Playnite to display the achievements in the interface.&#x0a;&#x0a;Do you want to restart Playnite now to apply the changes?</sys:String>
     <sys:String x:Key="LOCLocalAchievementsAchievementCount">{0} achievements</sys:String>
 
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerHeader">Custom Local Runner (RAGE9)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerEnable">Enable optional local achievement tracking for a configurable RAGE9 runner</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerHint">Optional (off by default): tracks exact CStatsMgr stat thresholds and runtime unlock events for 55-achievement Xbox Series / PS5 lists in SuccessStory, with idempotent local persistence and an achievement viewer.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExeLabel">Runner or game executable (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExtraExes">Monitor additional runner executables (up to 2 extra .exe)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExe2Label">Additional runner executable #2 (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExe3Label">Additional runner executable #3 (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerSavesLabel">Custom saves / state folder (optional):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerSavesHint">Optional: point directly to the saves folder if it is outside the executable directory (the plugin also checks data\*\saves and saves next to each .exe).</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerBrowse">Browse...</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerPlatform">Platform detection:</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerPlatformAuto">Auto (PS5 / Xbox Series)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerMenuSection">Custom Local Runner</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerViewMenu">View Local Achievements</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSyncMenu">Sync / Check Now</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSyncNow">Sync / Check now</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerViewerTitle">Local Achievements — {0}</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerCounter">{0} / {1} unlocked</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterAll">All</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterUnlocked">Unlocked</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterLocked">Locked</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerRevealHidden">Reveal hidden</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHideSpoilers">Hide spoilers</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSectionUnlocked">Unlocked ({0})</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSectionLocked">Locked ({0})</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerEmptyFilter">No achievements match this filter.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHiddenTitle">Hidden achievement</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHiddenDesc">Click "Reveal hidden" to show details.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerStatProgress">Verified stat progress: {0}</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsRunnerSyncResult">Platform: {0}&#x0a;Unlocked: {1} / {2}&#x0a;New unlocks verified: {3}&#x0a;Restored from local state: {4}</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerNoGameFound">No matching game found. Select the game in Playnite or configure the runner executable first.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerDisabled">Enable the Custom Local Runner option above first.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsProgressUpdatedNotification">Local Achievements: {0} partial achievement progress bars updated across {1} games. Click to restart Playnite and display them in SuccessStory.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsProgressRestartPrompt">{0} partial achievement progress bars were synchronized!&#x0a;&#x0a;SuccessStory requires restarting Playnite to display updated progress bars. Restart now?</sys:String>
+
 </ResourceDictionary>

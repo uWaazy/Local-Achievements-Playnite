@@ -77,4 +77,39 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsReappliedPromptMultiple">Foram localizadas e restauradas conquistas nos seguintes jogos:&#x0a;{0}&#x0a;&#x0a;Total de conquistas restauradas: {1}.&#x0a;O SuccessStory requer reiniciar o Playnite para que as conquistas apareçam na interface.&#x0a;&#x0a;Deseja reiniciar o Playnite agora para aplicar as mudanças?</sys:String>
     <sys:String x:Key="LOCLocalAchievementsAchievementCount">{0} conquistas</sys:String>
 
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerHeader">Runner Local Configurável (RAGE9)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerEnable">Ativar rastreamento opcional de conquistas locais para runner RAGE9 configurável</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerHint">Opcional (desativado por padrão): valida thresholds exatos do CStatsMgr e eventos em runtime para listas de 55 conquistas (Xbox Series / PS5) no SuccessStory, com persistência local idempotente e visualizador de conquistas.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExeLabel">Executável do runner ou do jogo (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExtraExes">Monitorar executáveis adicionais de runner (até 2 .exe extras)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExe2Label">Executável adicional do runner #2 (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerExe3Label">Executável adicional do runner #3 (.exe):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerSavesLabel">Pasta de saves / estado personalizada (opcional):</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerSavesHint">Opcional: aponte diretamente para a pasta de saves caso ela fique fora da pasta do executável (o plugin também verifica data\*\saves e saves ao lado de cada .exe).</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerBrowse">Procurar...</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerPlatform">Detecção de plataforma:</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsSettingsRunnerPlatformAuto">Auto (PS5 / Xbox Series)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerMenuSection">Runner Local (RAGE9)</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerViewMenu">Visualizar Conquistas Locais</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSyncMenu">Sincronizar / Verificar Agora</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSyncNow">Sincronizar / Verificar agora</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerViewerTitle">Conquistas Locais — {0}</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerCounter">{0} / {1} desbloqueadas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterAll">Todas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterUnlocked">Desbloqueadas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerFilterLocked">Bloqueadas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerRevealHidden">Revelar ocultas</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHideSpoilers">Ocultar spoilers</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSectionUnlocked">Desbloqueadas ({0})</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerSectionLocked">Bloqueadas ({0})</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerEmptyFilter">Nenhuma conquista corresponde a este filtro.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHiddenTitle">Conquista oculta</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerHiddenDesc">Clique em "Revelar ocultas" para ver os detalhes.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerStatProgress">Progresso verificado: {0}</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsRunnerSyncResult">Plataforma: {0}&#x0a;Desbloqueadas: {1} / {2}&#x0a;Novos desbloqueios verificados: {3}&#x0a;Restauradas do estado local: {4}</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerNoGameFound">Nenhum jogo correspondente encontrado. Selecione o jogo no Playnite ou configure o executável do runner primeiro.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsRunnerDisabled">Ative a opção Runner Local Configurável acima primeiro.</sys:String>
+    <sys:String x:Key="LOCLocalAchievementsProgressUpdatedNotification">Local Achievements: {0} barras de progresso parcial atualizadas em {1} jogos. Clique para reiniciar o Playnite e exibir no SuccessStory.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsProgressRestartPrompt">Foram sincronizadas {0} barras de progresso parcial de conquistas!&#x0a;&#x0a;O SuccessStory requer reiniciar o Playnite para exibir o progresso atualizado. Reiniciar agora?</sys:String>
+
 </ResourceDictionary>
