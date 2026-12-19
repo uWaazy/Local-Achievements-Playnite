@@ -349,6 +349,39 @@ namespace LocalAchievements.Services
 
     internal static class VdfText
     {
+        internal static bool ValidDocument(string text)
+        {
+            int position = 0;
+            int depth = 0;
+            bool expectingValue = false;
+            var levels = new Stack<HashSet<string>>();
+            levels.Push(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            while (position < text.Length)
+            {
+                string token = NextTokenWithSpan(text, ref position, text.Length, out bool brace, out int start, out int end);
+                if (token == null) break;
+                if (brace)
+                {
+                    if (token == "{")
+                    {
+                        if (!expectingValue || ++depth > 64) return false;
+                        levels.Push(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                    }
+                    else
+                    {
+                        if (expectingValue || --depth < 0) return false;
+                        levels.Pop();
+                    }
+                    expectingValue = false;
+                    continue;
+                }
+                if (text[start] == '"' && (end <= start + 1 || text[end - 1] != '"')) return false;
+                if (!expectingValue && !levels.Peek().Add(token)) return false;
+                expectingValue = !expectingValue;
+            }
+            return depth == 0 && !expectingValue;
+        }
+
         public static Dictionary<string, object> Parse(string text)
         {
             int pos = 0;
@@ -560,15 +593,34 @@ namespace LocalAchievements.Services
             return false;
         }
 
-        private static bool FindScalarValueSpan(string s, int start, int end, string targetKey, out int valStart, out int valEnd)
+        internal static bool RemovePlaytime(string text, string appId, out string updated)
         {
+            updated = null;
+            int start = 0, end = text.Length;
+            foreach (string key in new[] { "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", appId })
+            {
+                if (!FindBlockRange(text, start, end, key, out int open, out int close)) return false;
+                start = open + 1;
+                end = close;
+            }
+            if (!FindScalarValueSpan(text, start, end, "Playtime", out _, out int last, out int first)) return false;
+            updated = text.Remove(first, last - first);
+            return true;
+        }
+
+        private static bool FindScalarValueSpan(string s, int start, int end, string targetKey, out int valStart, out int valEnd)
+            => FindScalarValueSpan(s, start, end, targetKey, out valStart, out valEnd, out _);
+
+        private static bool FindScalarValueSpan(string s, int start, int end, string targetKey, out int valStart, out int valEnd, out int keyStart)
+        {
+            keyStart = -1;
             valStart = -1;
             valEnd = -1;
             int i = start;
 
             while (i < end)
             {
-                string key = NextTokenWithSpan(s, ref i, end, out bool isBrace, out _, out _);
+                string key = NextTokenWithSpan(s, ref i, end, out bool isBrace, out keyStart, out _);
                 if (key == null) break;
                 if (isBrace)
                 {

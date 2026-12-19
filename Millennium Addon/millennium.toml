@@ -1,0 +1,13 @@
+[plugin]
+id = "dev.uwaazy.localachievements"
+name = "Local Achievements Addon"
+version = "0.2.3"
+author = "uWaazy"
+description = "Local achievements and game details from Playnite for linked non-Steam shortcuts."
+
+[backend]
+entry = "backend/main.lua"
+sources = ["backend/**/*.lua"]
+
+[frontend]
+entry = "frontend/index.tsx"

@@ -300,6 +300,31 @@ namespace LocalAchievements.Services
             {
                 return null;
             }
+            catch (WebException ex) when ((ex.Response as HttpWebResponse)?.StatusCode == HttpStatusCode.Forbidden &&
+                url.StartsWith("https://api.github.com/", StringComparison.OrdinalIgnoreCase))
+            {
+                return TryLatestTagFallback();
+            }
+        }
+
+        private static string TryLatestTagFallback()
+        {
+            var request = CreateRequest($"https://github.com/{Owner}/{Repository}/releases/latest") as HttpWebRequest;
+            if (request == null) return null;
+            request.AllowAutoRedirect = false;
+            using (var response = request.GetResponse() as HttpWebResponse)
+            {
+                string location = response?.Headers["Location"];
+                var match = Regex.Match(location ?? "", @"/releases/tag/([^/?#]+)$", RegexOptions.IgnoreCase);
+                if (!match.Success) return null;
+                string tag = match.Groups[1].Value;
+                return new JObject
+                {
+                    ["tag_name"] = tag,
+                    ["html_url"] = $"https://github.com/{Owner}/{Repository}/releases/tag/{tag}",
+                    ["body"] = ""
+                }.ToString(Newtonsoft.Json.Formatting.None);
+            }
         }
 
         private static void CopyLimited(Stream source, Stream destination, long maxBytes, SHA256 hasher, CancellationToken cancel)

@@ -112,4 +112,111 @@
     <sys:String x:Key="LOCLocalAchievementsProgressUpdatedNotification">Local Achievements: {0} barras de progreso parcial actualizadas en {1} juegos. Haz clic para reiniciar Playnite y mostrarlas en SuccessStory.</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsProgressRestartPrompt">¡Se sincronizaron {0} barras de progreso parcial de logros!&#x0a;&#x0a;SuccessStory requiere reiniciar Playnite para mostrar el progreso actualizado. ¿Reiniciar ahora?</sys:String>
 
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTitle">Integración de juegos ajenos a Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAccount">Cuenta de Steam (userdata)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSQuickRemove">Eliminar acceso directo vinculado…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSQuickRestore">Restaurar acceso directo eliminado…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNext">Cargar vista previa</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAccountError">Selecciona una cuenta válida. Si la cuenta activa cambió, vuelve a abrir esta ventana.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNoSteam">No se encontró la instalación de Steam.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSClose">Steam no se cerró o volvió a abrirse. Termina los juegos y las descargas, cierra Steam e inténtalo de nuevo.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSInvalid">No se pudo leer el archivo de forma segura. Comprueba el archivo de accesos directos y los formatos de imagen.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSChanged">Los datos cambiaron o la validación falló. Vuelve a abrir la vista previa y comprueba el vínculo.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRollback">Recuperación incompleta. Revisa las copias .la-*.bak antes de reintentar.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSActionError">Elige una acción Archivo compatible con un .exe existente, argumentos resueltos y carpeta de trabajo válida. Para scripts o perfiles de emulación, añade una acción Archivo directa.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNoAction">No se encontró una acción de inicio compatible. Comprueba la instalación en el lanzador del juego o elige un ejecutable existente y sus argumentos abajo.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSChooseExecutable">Elegir ejecutable…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSManualExecutable">Introducir ruta manualmente…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSManualExecutableTitle">Ruta del ejecutable o acceso directo</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSManualExecutableHint">Pega la ruta completa de un archivo .exe o acceso directo .lnk (con o sin comillas). En juegos de Xbox / Game Pass en C:\XboxGames o WindowsApps, Windows puede bloquear el ejecutable principal en el selector incluso como Administrador — prefiere gamelaunchhelper.exe en la carpeta Content o pega la ruta aquí.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSProtectedExeWarning">Aviso: este ejecutable está en una carpeta protegida de Xbox/Microsoft Store. Si Steam no puede iniciarlo por permisos de Windows, selecciona gamelaunchhelper.exe en la misma carpeta Content.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSShortcutNoExe">Este acceso directo .lnk no apunta directamente a un archivo .exe. Elige gamelaunchhelper.exe en la carpeta del juego o usa "Introducir ruta manualmente…".</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArguments">Argumentos de inicio (opcional)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTrackingError">Elige una carpeta de seguimiento específica del juego y un retraso de 0 a 120000 ms.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTimeError">Registro de tiempo local ausente o inválido. Comprueba localconfig.vdf.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSProgressError">No hay una lista legible de SuccessStory para este juego.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTask">Operación</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSSave">Añadir, actualizar o reparar acceso directo</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBind">Vincular acceso directo existente</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRecover">Copiar acceso directo seleccionado de userdata/0</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRestore">Restaurar acción original</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSUnlink">Desvincular y restaurar acción, conservar acceso de Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRemove">Crear copia de seguridad y eliminar el acceso directo de Steam y los datos vinculados</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSEntry">Acceso directo de Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">Ningún acceso seleccionado</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Acción original · ejecutable</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jugar mediante Steam (sustituir la acción seleccionada de forma reversible)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Jugar mediante Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Seguir procesos de esta carpeta (para lanzadores, usa la carpeta del juego final)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Retraso de seguimiento (ms)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRepair">Sustituir esta acción URL antigua al activar el inicio mediante Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArt">Marca las imágenes que se sustituirán en Steam. Las demás se conservarán.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSCover">Portada</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWide">Horizontal</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSHero">Fondo</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLogo">Logotipo</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSIcon">Icono</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBrowse">Elegir…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTotals">Playnite {0} min · Steam {1} min · {2} logros</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSHours">Tiempo de juego (sustituir total)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSKeep">Conservar</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSImport">Steam → Playnite</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSExport">Playnite → Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRecord">Guardar sesiones de Playnite localmente y actualizar copias habilitadas al salir</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSSnapshot">Guardar una copia local de logros de SuccessStory y datos del juego</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSReview">Revisar y aplicar</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDiagnostic">Diagnóstico</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTest">Probar inicio guardado</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSTestConfirm">¿Iniciar el juego ahora mediante Playnite y Steam?</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSMissing">Vincula un acceso primero.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDuplicate">Conflicto de accesos. Vincula la entrada existente o revisa la acción seleccionada.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBindFirst">Vincula primero el acceso existente. Para cambiar de ID, desvincula el actual.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSProtocol">Revisa el registro del protocolo Steam y la acción guardada.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSConfirm">{0} · {2}&#x0a;Steam {1} · ID {3}&#x0a;Tiempo {5}&#x0a;{6}&#x0a;Archivos a modificar&#x0a;{4}&#x0a;Los archivos de Steam se guardarán con Steam cerrado. Se conservan los demás accesos. Para deshacer, restaura la acción o usa los archivos .la-*.bak junto a los originales sustituidos. ¿Aplicar?</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAutoClose">Si Steam está abierto, el complemento solicitará el cierre normal y lo volverá a abrir después de guardar. Termina los juegos y las descargas antes de confirmar.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSApplying">Esperando a Steam y aplicando cambios…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSUndoRemove">Restaurar el acceso directo y el vínculo de la última copia de eliminación</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNoBackup">No hay copia de eliminación para este juego y esta cuenta.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRemovalInfo">Los datos vinculados incluyen imágenes intactas, sesiones, la copia local del progreso y el tiempo exportado sin cambios posteriores. Se conservarán el juego y el progreso original de Playnite.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPriorTime">Restaurar el tiempo anterior en Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBackupTime">Restaurar el tiempo exportado en Steam</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSSessionFiles">Registros de sesiones</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAutoStart">Steam se iniciará automáticamente después de crear el acceso directo.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSStarted">Cambios guardados. Steam se está iniciando.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSStartFailed">Cambios guardados. No se pudo iniciar Steam. Abre Steam manualmente.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDone">Cambios guardados y verificados.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSSelectArt">Preseleccionar imágenes ausentes en la vista previa</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAutomatic">Importar automáticamente totales mayores de Steam para este acceso</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSClearArt">Eliminar imágenes exportadas por el complemento que siguen intactas</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSMissingArt">No se encontraron imágenes exportadas intactas.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRefreshInfo">Actualizar información y logros…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRefreshInfoConfirm">¿Actualizar los datos locales del acceso vinculado desde Playnite? Se conservan su ID, imágenes, tiempo y acciones de juego.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRefreshInfoDone">Información actualizada. El addon de Steam leerá los datos en la próxima actualización.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSManageAddon">Instalar o actualizar Local Achievements Addon…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonHostConfirm">El addon requiere Millennium. ¿Abrir la página oficial de instalación y aceptar sus términos? Vuelve a esta opción después de instalarlo.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonInstallConfirm">Local Achievements Addon muestra logros y datos locales mediante Millennium. Los iconos pueden cargarse desde proveedores de imágenes por Internet. Al confirmar, Steam se cerrará normalmente si está abierto y el addon se instalará o actualizará y activará. Termina los juegos y las descargas. ¿Autorizar la instalación?</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonInstalled">Addon instalado y activado en la configuración de Millennium. Abre la biblioteca de Steam y selecciona un acceso vinculado.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonMissing">El paquete del addon no está incluido en esta compilación o Millennium no está instalado.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonVersion">Este addon requiere Millennium 3.7 o posterior de la serie 3.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonFailed">Error al instalar o actualizar el addon.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonRestartFailed">No se pudo volver a abrir Steam. Ábrelo manualmente.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSReviewUpdate">Revisar y actualizar</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonHint">Opcional: el addon de Millennium solo es necesario para mostrar logros, actividad y detalles dentro de Steam. Sin él, los accesos directos, las imágenes y el tiempo de juego siguen funcionando con normalidad.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonUpdateAvailable">Hay una actualización disponible para Local Achievements Addon (Millennium v{0}). Haz clic aquí o abre la configuración del complemento para actualizar.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonButtonOptional">Instalar Local Achievements Addon (Millennium) — Opcional…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonButtonUpdate">Actualizar Local Achievements Addon (Millennium) a v{0}…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAddonButtonInstalled">Reinstalar Local Achievements Addon (Millennium v{0})…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSSearchOnline">Buscar en línea…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchTitle">Buscar {0} en línea</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchButton">Buscar</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchMatch">Juego:</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchApiKey">Clave SteamGridDB (opcional):</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchSaveKey">Guardar</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchGetKey">Obtener clave</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchLoading">Buscando imágenes…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchCount">{0} imágenes encontradas para {1}. Haz clic en una imagen para aplicarla.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchEmpty">No se encontraron imágenes para este espacio. Prueba otro título.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchNoKeyEmpty">No se encontraron imágenes en Steam Store. Para juegos fuera de Steam o más opciones, añade una clave gratuita de SteamGridDB arriba.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchDownloading">Descargando imagen en alta resolución…</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSArtSearchDownloadFailed">No se pudo descargar o decodificar la imagen seleccionada.</sys:String>
 </ResourceDictionary>

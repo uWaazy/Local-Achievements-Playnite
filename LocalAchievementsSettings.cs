@@ -7,6 +7,8 @@ namespace LocalAchievements
     public class LocalAchievementsSettings : ObservableObject
     {
         private bool enableAutoSyncOnStartup = true;
+        private bool selectMissingArtwork = true;
+        public bool SelectMissingArtwork { get => selectMissingArtwork; set => SetValue(ref selectMissingArtwork, value); }
         private bool autoSyncPlaytime = true;
         private bool syncAllSteamGamesPlaytime = false;
         private bool enableSteamPlaytimeEditor = false;
@@ -21,6 +23,7 @@ namespace LocalAchievements
         private int updatePromptMode = 0;
         private string updateFeedUrl = string.Empty;
         private string lastRunVersion = string.Empty;
+        private string steamGridDbApiKey = string.Empty;
 
         public bool EnableAutoSyncOnStartup { get => enableAutoSyncOnStartup; set => SetValue(ref enableAutoSyncOnStartup, value); }
         public bool AutoSyncPlaytime { get => autoSyncPlaytime; set => SetValue(ref autoSyncPlaytime, value); }
@@ -37,6 +40,7 @@ namespace LocalAchievements
         public int UpdatePromptMode { get => updatePromptMode; set => SetValue(ref updatePromptMode, value); }
         public string UpdateFeedUrl { get => updateFeedUrl; set => SetValue(ref updateFeedUrl, value); }
         public string LastRunVersion { get => lastRunVersion; set => SetValue(ref lastRunVersion, value); }
+        public string SteamGridDbApiKey { get => steamGridDbApiKey; set => SetValue(ref steamGridDbApiKey, value); }
 
         public List<string> GetActiveRunnerExePaths()
         {

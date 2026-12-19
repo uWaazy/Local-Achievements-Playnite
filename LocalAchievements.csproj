@@ -10,6 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Tests\**\*.cs" />
+    <EmbeddedResource Include="bin\MillenniumBuild\out\dev.uwaazy.localachievements.star"
+                      LogicalName="LocalAchievements.MillenniumAddon"
+                      Condition="Exists('bin\MillenniumBuild\out\dev.uwaazy.localachievements.star')" />
+    <Page Remove="PlayniteRelease\**\*.xaml" />
     <PackageReference Include="PlayniteSDK" Version="6.11.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>

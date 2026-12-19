@@ -3,6 +3,7 @@ using Playnite.SDK.Events;
 using Playnite.SDK.Models;
 using Playnite.SDK.Plugins;
 using LocalAchievements.Services;
+using LocalAchievements.Services.NonSteam;
 using LocalAchievements.Views;
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,8 @@ namespace LocalAchievements
         private static readonly ILogger logger = LogManager.GetLogger();
         private SuccessStorySyncService _syncService;
         private SteamPlaytimeService _playtimeService;
+        private readonly SessionService nonSteam;
+        private readonly TimeWatcher shortcutTimes;
         private CustomRunnerSyncService _customRunnerService;
         private readonly LocalAchievementsSettingsViewModel _settingsVM;
         private UpdateService _updateService;
@@ -49,6 +52,8 @@ namespace LocalAchievements
             _settingsVM = new LocalAchievementsSettingsViewModel(this);
             _syncService = new SuccessStorySyncService(api);
             _playtimeService = new SteamPlaytimeService(api);
+            nonSteam = new SessionService(GetPluginUserDataPath());
+            shortcutTimes = new TimeWatcher(api, nonSteam);
             _customRunnerService = new CustomRunnerSyncService(api, GetPluginUserDataPath());
             _updateService = new UpdateService(Path.GetDirectoryName(typeof(LocalAchievements).Assembly.Location), () => _settingsVM.Settings.UpdateFeedUrl);
         }
@@ -100,6 +105,26 @@ namespace LocalAchievements
                 };
             }
 
+            if (args?.Games?.Count == 1 && args.Games[0].PluginId != SteamPluginId &&
+                !_syncService.IsSteamToolsGame(args.Games[0]))
+            {
+                yield return new GameMenuItem
+                {
+                    MenuSection = section,
+                    Description = Messages.T("Title") + "...",
+                    Icon = icon,
+                    Action = context =>
+                    {
+                        var game = context.Games.Single();
+                        new NonSteamWindow(PlayniteApi).Open(game, nonSteam.Folder,
+                            _customRunnerService.GetSuccessStoryJsonPath(game.Id), _settingsVM.Settings.SelectMissingArtwork,
+                            () => _settingsVM.Settings.SteamGridDbApiKey,
+                            key => { _settingsVM.Settings.SteamGridDbApiKey = key; SavePluginSettings(_settingsVM.Settings); });
+                        shortcutTimes.Queue();
+                    }
+                };
+            }
+
             if (_settingsVM.Settings.EnableCustomRunnerTracking && args?.Games != null)
             {
                 var exePaths = _settingsVM.Settings.GetActiveRunnerExePaths();
@@ -148,7 +173,17 @@ namespace LocalAchievements
             string report = null;
             PlayniteApi.Dialogs.ActivateGlobalProgress((progress) =>
             {
-                report = _syncService.Diagnose(game);
+                try
+                {
+                    var link = nonSteam.Read(game.Id);
+                    report = link == null ? _syncService.Diagnose(game) :
+                        new Integration(PlayniteApi, game, nonSteam.Folder, SteamTarget.Detect(), link.Account,
+                            _customRunnerService.GetSuccessStoryJsonPath(game.Id)).Report();
+                }
+                catch (Exception ex)
+                {
+                    report = Messages.T("Invalid") + " (" + ex.GetType().Name + ")";
+                }
             }, new GlobalProgressOptions(ResourceProvider.GetString("LOCLocalAchievementsDiagnosticProgress")));
 
             AdvancedLogger.Log(report);
@@ -162,6 +197,7 @@ namespace LocalAchievements
 
         public override void Dispose()
         {
+            shortcutTimes.Dispose();
             try
             {
                 _disposeCts.Cancel();
@@ -531,6 +567,40 @@ namespace LocalAchievements
                     if (!token.IsCancellationRequested) StartUpdateCheck(false);
                 }
                 catch (OperationCanceledException) { }
+            }, token);
+        }
+
+        private void ManageMillenniumAddon(Action onUpdated = null)
+        {
+            MillenniumAddon.Manage(PlayniteApi, () =>
+            {
+                nonSteam.RefreshAllSnapshots(PlayniteApi, id => _customRunnerService.GetSuccessStoryJsonPath(id));
+                onUpdated?.Invoke();
+            });
+        }
+
+        private void ScheduleAddonUpdateCheck()
+        {
+            var token = _disposeCts.Token;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(6000, token);
+                    if (token.IsCancellationRequested) return;
+                    if (!MillenniumAddon.NeedsUpdate()) return;
+                    PlayniteApi.Notifications.Add(new NotificationMessage(
+                        "LocalAchievements.AddonUpdate",
+                        string.Format(Messages.T("AddonUpdateAvailable"), MillenniumAddon.BundledVersion),
+                        NotificationType.Info,
+                        () => RunOnUI(() => ManageMillenniumAddon())));
+                    AdvancedLogger.Log("[NonSteam] Millennium addon update available (v" + MillenniumAddon.BundledVersion + ").");
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    AdvancedLogger.Log("[NonSteam] Addon update check failed: " + ex.GetType().Name);
+                }
             }, token);
         }
 
@@ -1286,6 +1356,17 @@ namespace LocalAchievements
             }
         }
 
+        public override void OnGameStarting(OnGameStartingEventArgs args)
+        {
+            try { nonSteam.Check(args.Game, args.SourceAction); }
+            catch (Exception ex)
+            {
+                args.CancelStartup = true;
+                AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name);
+                PlayniteApi.Dialogs.ShowErrorMessage(ex is InvalidOperationException ? ex.Message : Messages.T("Invalid"), Messages.T("Title"));
+            }
+        }
+
         public override void OnGameStarted(OnGameStartedEventArgs args)
         {
             if (args.Game.PluginId == SteamPluginId && _syncService.IsSteamToolsGame(args.Game))
@@ -1298,6 +1379,23 @@ namespace LocalAchievements
 
         public override void OnGameStopped(OnGameStoppedEventArgs args)
         {
+            if (args.Game.PluginId != SteamPluginId && !_syncService.IsSteamToolsGame(args.Game))
+            {
+                shortcutTimes.Queue();
+                var token = _disposeCts.Token;
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        var link = nonSteam.Read(args.Game.Id);
+                        if (link == null || (!link.Record && !link.Snapshot)) return;
+                        await Task.Delay(6000, token);
+                        nonSteam.Stopped(args.Game, args.ElapsedSeconds, _customRunnerService.GetSuccessStoryJsonPath(args.Game.Id));
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+                }, token);
+            }
             if (args.Game.PluginId == Guid.Empty && _syncService.IsSteamToolsGame(args.Game))
             {
                 var token = _disposeCts.Token;
@@ -1374,12 +1472,14 @@ namespace LocalAchievements
 
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
+            shortcutTimes.Queue();
             PlayniteApi.Database.Games.ItemCollectionChanged += Games_ItemCollectionChanged;
 
             AdvancedLogger.Log($"[STARTUP] Local Achievements {PluginInfo.Version}");
             StartSuccessStoryWatcher();
             HandlePostUpdate();
             ScheduleUpdateCheck();
+            ScheduleAddonUpdateCheck();
 
             if (!_settingsVM.Settings.EnableAutoSyncOnStartup && !_settingsVM.Settings.SyncAllSteamGamesPlaytime) return;
 
@@ -1550,6 +1650,6 @@ namespace LocalAchievements
         }
 
         public override ISettings GetSettings(bool firstRunSettings) { return _settingsVM; }
-        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true), () => SyncAllSteamPlaytimeFromSettings(), () => SyncCustomRunnerFromSettings(), () => PlayniteApi.Dialogs.SelectFolder()) { DataContext = _settingsVM }; }
+        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunSettings) { return new LocalAchievementsSettingsView(() => StartUpdateCheck(true), () => SyncAllSteamPlaytimeFromSettings(), () => SyncCustomRunnerFromSettings(), () => PlayniteApi.Dialogs.SelectFolder(), onDone => ManageMillenniumAddon(onDone)) { DataContext = _settingsVM }; }
     }
 }

@@ -11,7 +11,7 @@ namespace LocalAchievements
 {
     public class LocalAchievementsSettingsView : UserControl
     {
-        public LocalAchievementsSettingsView(Action checkForUpdates, Action syncAllPlaytime, Action syncCustomRunner, Func<string> selectFolder)
+        public LocalAchievementsSettingsView(Action checkForUpdates, Action syncAllPlaytime, Action syncCustomRunner, Func<string> selectFolder, Action<Action> manageAddon)
         {
             var title = new TextBlock
             {
@@ -217,6 +217,24 @@ namespace LocalAchievements
             panel.Children.Add(steamPlaytimeEditor);
             panel.Children.Add(steamPlaytimeEditorHint);
             panel.Children.Add(autoReapply);
+            panel.Children.Add(new TextBlock
+            {
+                Text = Services.NonSteam.Messages.T("Title"),
+                FontWeight = FontWeights.Bold, Margin = new Thickness(0, 20, 0, 6)
+            });
+            var art = new CheckBox { Content = Services.NonSteam.Messages.T("SelectArt") };
+            art.SetBinding(CheckBox.IsCheckedProperty, new Binding("Settings.SelectMissingArtwork"));
+            panel.Children.Add(art);
+            var addon = new Button { Content = Services.NonSteam.MillenniumAddon.GetActionLabel(), Margin = new Thickness(0, 8, 0, 4), Padding = new Thickness(14, 5, 14, 5), HorizontalAlignment = HorizontalAlignment.Left };
+            addon.Click += (s, e) => manageAddon(() => addon.Dispatcher.Invoke(() => addon.Content = Services.NonSteam.MillenniumAddon.GetActionLabel()));
+            panel.Children.Add(addon);
+            panel.Children.Add(new TextBlock
+            {
+                Text = Services.NonSteam.Messages.T("AddonHint"),
+                Margin = new Thickness(0, 2, 0, 4),
+                Opacity = 0.7,
+                TextWrapping = TextWrapping.Wrap
+            });
             panel.Children.Add(runnerHeader);
             panel.Children.Add(runnerEnable);
             panel.Children.Add(runnerHint);

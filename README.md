@@ -31,6 +31,38 @@ Because of that, **Local Achievements** is distributed exclusively through this 
 * Right-click any supported game and open the **Local Achievements** submenu: **Sync Achievements**, **Playtime** (**Sync from Steam**, plus optional **Edit in Steam...** and **Send from Playnite to Steam**), or **Copy Diagnostic Report**.
 * The plugin will automatically scan for new games and sync data in the background upon application startup or library updates.
 
+## Non-Steam Integration & Optional Millennium Addon
+
+Select any non-Steam game in Playnite and open **Local Achievements → Non-Steam integration** to create, link, or manage a Steam shortcut with artwork, playtime sync, and local achievement snapshots.
+
+### Optional Millennium Addon (`v0.2.3`)
+
+The [Local Achievements Addon](Millennium%20Addon/README.md) for [Millennium](https://github.com/SteamClientHomebrew/Millennium) is **completely optional**. Without it, Playnite still manages your non-Steam shortcuts, custom artwork, and playtime sync normally. With the addon installed, linked non-Steam shortcuts gain a native Steam-style details page displaying `LAST PLAYED`, `PLAY TIME`, `ACHIEVEMENTS` progress (including the 100% completion ribbon), a translucent `ACHIEVEMENTS` sidebar card, `ABOUT THE GAME`, and an `ACTIVITY` achievement unlock timeline.
+
+| Without Millennium Addon | With Millennium Addon (`v0.2.3`) |
+| :---: | :---: |
+| ![Without Millennium Addon](previews/gta6-without-addon.jpg) | ![With Millennium Addon](previews/gta6-with-addon.jpg) |
+
+* **Install / Update in Settings:** Open **Local Achievements** settings in Playnite and click the Millennium Addon button. It automatically detects whether the addon is not installed (optional), up to date, or has a newer bundled version available. Playnite also notifies you on startup whenever an addon update is ready.
+* **Instant Refresh:** Updating the addon or closing a linked game automatically refreshes local snapshots. You can also use **Update information and achievements** inside the Non-Steam window to refresh metadata and achievements without restarting Steam.
+
+### How to use Non-Steam integration
+
+For changes to Steam files, the plugin requests a normal Steam shutdown, waits up to 45 seconds, writes safely with `.la-*.bak` backups, and reopens Steam automatically.
+
+1. Choose **Add, update or repair shortcut** and select a launch action. The editor reads Playnite File actions, compatible library actions (including Epic launcher URLs), and automatically discovers executables inside the game's install folder (prioritizing `gamelaunchhelper.exe` for Xbox / Game Pass games). You can also use **Choose executable…** (supports `.exe` and `.lnk` shortcuts) or **Enter path manually…** for protected `C:\XboxGames` / `WindowsApps` folders.
+2. Select the artwork slots to replace (`Cover`, `Horizontal`, `Hero`, `Logo`, `Icon`). Playnite media and `ExtraMetadata` are loaded automatically, and each slot includes **Choose…** for local files and **Search online…** to browse SteamGridDB (auto-detecting your existing Playnite SteamGridDB API key if installed) or Steam Store artwork dynamically.
+3. Optionally enable **Play via Steam** to launch through Steam with configurable folder tracking and delay, while keeping the original Playnite action reversible.
+4. Review the affected files and confirm.
+
+### Time, local progress, recovery and removal
+
+* **Playtime Sync:** Export Playnite playtime to Steam, import from Steam to Playnite, or keep totals unchanged. Automatic higher-total imports recover sessions played directly from Steam.
+* **Local Snapshots & Sessions:** Session logs are saved under `NonSteam/sessions`, and SuccessStory achievement + metadata snapshots are saved under `NonSteam/<GUID>.progress.json` for the optional Millennium Addon. No official Steamworks achievements are unlocked or modified.
+* **Recovery & Removal:** Use **Link an existing shortcut**, **Copy selected shortcut from userdata/0**, **Restore original action**, **Unlink**, or **Back up and remove** (with full **Restore removed shortcut** support from `NonSteam/backups/removals`). Replaced Steam files always keep adjacent `.la-*.bak` backups.
+
+
+
 ## More Playnite Projects by uWaazy
 
 * **[Backloggd Sync](https://github.com/uWaazy/backloggd-sync-playnite)** — Syncs your Playnite playtime, completion status, ratings, and favorites with Backloggd.
