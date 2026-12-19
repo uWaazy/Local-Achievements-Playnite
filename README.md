@@ -41,7 +41,7 @@ The [Local Achievements Addon](Millennium%20Addon/README.md) for [Millennium](ht
 
 | Without Millennium Addon | With Millennium Addon (`v0.2.3`) |
 | :---: | :---: |
-| ![Without Millennium Addon](previews/gta6-without-addon.jpg) | ![With Millennium Addon](previews/gta6-with-addon.jpg) |
+| ![Without Millennium Addon](Millennium%20Addon/previews/without-addon.jpeg) | ![With Millennium Addon](Millennium%20Addon/previews/with-addon.jpeg) |
 
 * **Install / Update in Settings:** Open **Local Achievements** settings in Playnite and click the Millennium Addon button. It automatically detects whether the addon is not installed (optional), up to date, or has a newer bundled version available. Playnite also notifies you on startup whenever an addon update is ready.
 * **Instant Refresh:** Updating the addon or closing a linked game automatically refreshes local snapshots. You can also use **Update information and achievements** inside the Non-Steam window to refresh metadata and achievements without restarting Steam.

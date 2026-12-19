@@ -5,13 +5,13 @@ Optional Windows desktop plugin for [Millennium](https://github.com/SteamClientH
 ## Previews
 
 ### Grand Theft Auto VI
-![Grand Theft Auto VI Preview](previews/gta6.jpg)
+![Grand Theft Auto VI Preview](previews/with-addon.jpeg)
 
 ### REMATCH
-![REMATCH Preview](previews/rematch.jpg)
+![REMATCH Preview](previews/with-addon-1.jpeg)
 
 ### Fortnite
-![Fortnite Preview](previews/fortnite.jpg)
+![Fortnite Preview](previews/without-addon-1.jpeg)
 
 ## Features (`v0.2.3`)
 
