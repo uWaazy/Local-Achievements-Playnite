@@ -51,20 +51,52 @@ namespace LocalAchievements.Services.NonSteam
 
         internal static JObject ReadAchievements(string path)
         {
-            if (!File.Exists(path)) return null;
-            var document = JObject.Parse(File.ReadAllText(path));
-            Require(document["Items"] is JArray, "ProgressError");
-            return document;
+            if (string.IsNullOrWhiteSpace(path)) return null;
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    using (var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var reader = new StreamReader(stream))
+                    {
+                        var document = JObject.Parse(reader.ReadToEnd());
+                        Require(document["Items"] is JArray, "ProgressError");
+                        return document;
+                    }
+                }
+                catch (FileNotFoundException) { return null; }
+                catch (DirectoryNotFoundException) { return null; }
+                catch (Exception ex) when (attempt < 2 &&
+                    (ex is IOException || ex is JsonReaderException || ex is InvalidOperationException))
+                {
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
         }
 
         internal static byte[] Json(object value) => ShortcutFile.Utf8.GetBytes(JsonConvert.SerializeObject(value, Formatting.Indented));
 
-        internal static byte[] Snapshot(Game game, Link link, JObject achievements)
+        internal static void StageSnapshot(FileBatch batch, string path, Game game, Link link,
+            JObject achievements, ulong? playtime = null, DateTime? lastActivity = null)
+        {
+            var previous = batch.Read(path);
+            if (achievements == null && previous != null)
+            {
+                var saved = JObject.Parse(ShortcutFile.Utf8.GetString(previous));
+                Require(Guid.TryParse((string)saved["Game"], out var gameId) && gameId == link.Game &&
+                    saved.Value<uint?>("Id") == link.Id, "Changed");
+                achievements = saved["SuccessStory"] as JObject;
+            }
+            batch.Put(path, Snapshot(game, link, achievements, playtime, lastActivity));
+        }
+
+        internal static byte[] Snapshot(Game game, Link link, JObject achievements,
+            ulong? playtime = null, DateTime? lastActivity = null)
         {
             return Json(new
             {
                 link.Game, link.Id, link.GameId, game.Name, game.Description, game.ReleaseDate,
-                game.Playtime, game.LastActivity,
+                Playtime = playtime ?? game.Playtime, LastActivity = lastActivity ?? game.LastActivity,
                 Developers = game.Developers?.Select(c => c.Name), Publishers = game.Publishers?.Select(c => c.Name),
                 Genres = game.Genres?.Select(c => c.Name), SuccessStory = achievements
             });

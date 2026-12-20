@@ -24,8 +24,10 @@ namespace LocalAchievements.Services.NonSteam
         public GameAction Original;
         public GameAction Managed;
         public GameAction Repaired;
+        public List<GameAction> SuspendedActions;
         public bool? LibraryActionEnabled;
         public bool CustomSource;
+        public bool? PlayViaSteam;
         public bool Record;
         public bool ImportHigher;
         public Dictionary<string, string> ArtHashes = new Dictionary<string, string>();

@@ -1473,6 +1473,16 @@ namespace LocalAchievements
         public override void OnApplicationStarted(OnApplicationStartedEventArgs args)
         {
             shortcutTimes.Queue();
+            var repairToken = _disposeCts.Token;
+            Task.Run(() =>
+            {
+                try
+                {
+                    nonSteam.RepairLaunches(PlayniteApi,
+                        game => game.PluginId != SteamPluginId && !_syncService.IsSteamToolsGame(game), repairToken);
+                }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Launch repair scan: " + ex.GetType().Name); }
+            }, repairToken);
             PlayniteApi.Database.Games.ItemCollectionChanged += Games_ItemCollectionChanged;
 
             AdvancedLogger.Log($"[STARTUP] Local Achievements {PluginInfo.Version}");

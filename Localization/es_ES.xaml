@@ -145,7 +145,7 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSEntry">Acceso directo de Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">Ningún acceso seleccionado</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Acción original · ejecutable</sys:String>
-    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jugar mediante Steam (sustituir la acción seleccionada de forma reversible)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jugar mediante Steam (usar el acceso directo de Steam como acción de juego y conservar las acciones originales para restaurarlas)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Jugar mediante Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Seguir procesos de esta carpeta (para lanzadores, usa la carpeta del juego final)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Retraso de seguimiento (ms)</sys:String>

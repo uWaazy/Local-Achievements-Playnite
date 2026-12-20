@@ -30,7 +30,8 @@ namespace LocalAchievements.Services.NonSteam
 
         internal void Put(string path, byte[] bytes)
         {
-            if (!Same(Read(path), bytes)) changes[path] = bytes;
+            if (Same(Read(path), bytes)) changes.Remove(path);
+            else changes[path] = bytes;
         }
 
         internal void Refresh(string path, Func<byte[], byte[], byte[]> merge)

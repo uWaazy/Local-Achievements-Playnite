@@ -23,7 +23,7 @@ Because of that, **Local Achievements** is distributed exclusively through this 
 ## Installation
 
 1. Navigate to the Releases page of this repository.
-2. Download the latest `.pext` extension file.
+2. Download the `.pext` directly or extract it from the release ZIP. The release notes list a separate SHA-256 checksum for each download.
 3. Drag and drop the `.pext` file into your open Playnite window, or install it manually via the Playnite menu: Add-ons > Install extension file...
 
 ## Usage
@@ -52,7 +52,7 @@ For changes to Steam files, the plugin requests a normal Steam shutdown, waits u
 
 1. Choose **Add, update or repair shortcut** and select a launch action. The editor reads Playnite File actions, compatible library actions (including Epic launcher URLs), and automatically discovers executables inside the game's install folder (prioritizing `gamelaunchhelper.exe` for Xbox / Game Pass games). You can also use **Choose executable…** (supports `.exe` and `.lnk` shortcuts) or **Enter path manually…** for protected `C:\XboxGames` / `WindowsApps` folders.
 2. Select the artwork slots to replace (`Cover`, `Horizontal`, `Hero`, `Logo`, `Icon`). Playnite media and `ExtraMetadata` are loaded automatically, and each slot includes **Choose…** for local files and **Search online…** to browse SteamGridDB (auto-detecting your existing Playnite SteamGridDB API key if installed) or Steam Store artwork dynamically.
-3. Optionally enable **Play via Steam** to launch through Steam with configurable folder tracking and delay, while keeping the original Playnite action reversible.
+3. **Play via Steam** is enabled by default for new links and can be disabled. Legacy links without an explicit preference default to enabled in the editor. Saving a choice or restoring the original action keeps that preference. At startup the plugin repairs missing or competing Playnite actions for verified shortcuts already configured to launch through Steam. Launch through Steam with configurable folder tracking and delay, while preserving the previous play actions for restoration. Other play actions and automatic library launching are temporarily disabled when this option is enabled.
 4. Review the affected files and confirm.
 
 ### Time, local progress, recovery and removal

@@ -219,7 +219,7 @@ namespace LocalAchievements.Views
             body.Children.Add(snapshot);
             sessions.IsChecked = plan.Record;
             snapshot.IsChecked = plan.Snapshot;
-            launch.IsChecked = plan.UseSteam || (plan.Previous == null && repairs.Any(a => a.IsPlayAction));
+            launch.IsChecked = plan.UseSteam;
             var buttons = new WrapPanel();
             reviewButton = ButtonFor("Review", () => Run(Review));
             buttons.Children.Add(reviewButton);

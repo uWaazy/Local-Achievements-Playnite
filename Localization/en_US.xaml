@@ -145,7 +145,7 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSEntry">Steam shortcut</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">No shortcut selected</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Source action · executable</sys:String>
-    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Play via Steam (replace the selected play action reversibly)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Play via Steam (use the Steam shortcut as the play action, with reversible original actions)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Play via Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Track processes in this folder (use the final game folder for launchers)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Tracking delay (ms)</sys:String>

@@ -147,7 +147,12 @@ namespace LocalAchievements.Services.NonSteam
                 Require(backup.ActionsAfter == OriginalActions && backup.LibraryAfter == originalLibraryAction &&
                     Launch.Valid(link.Managed, Id) && SteamTarget.Protocol(Target.Root), "Changed");
                 replacement = Copies();
-                if (link.LibraryActionEnabled.HasValue) replacementLibraryAction = false;
+                if (link.SuspendedActions != null)
+                {
+                    SuspendPlayActions(replacement);
+                    replacementLibraryAction = false;
+                }
+                else if (link.LibraryActionEnabled.HasValue) replacementLibraryAction = false;
                 else
                 {
                     var source = replacement.SingleOrDefault(a => SameSource(a, link.Original));

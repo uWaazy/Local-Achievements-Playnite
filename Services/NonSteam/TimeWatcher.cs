@@ -98,6 +98,7 @@ namespace LocalAchievements.Services.NonSteam
                 if (!int.TryParse(VdfText.Value(app, "Playtime") as string, out int minutes) || minutes <= 0) continue;
                 ulong total = (ulong)minutes * 60;
                 uint last = node.Number("LastPlayTime");
+                Playnite.SDK.Models.Game updated = null;
                 api.MainView.UIDispatcher.Invoke(() =>
                 {
                     lock (gate) if (disposed) return;
@@ -113,6 +114,7 @@ namespace LocalAchievements.Services.NonSteam
                         var date = DateTimeOffset.FromUnixTimeSeconds(last).LocalDateTime;
                         if (last > 0 && date <= DateTime.Now && (!activity.HasValue || date > activity)) game.LastActivity = date;
                         api.Database.Games.Update(game);
+                        updated = game;
                         AdvancedLogger.Log("[NonSteam] Steam → Playnite " + game.Id + " " + minutes);
                     }
                     catch
@@ -122,6 +124,11 @@ namespace LocalAchievements.Services.NonSteam
                         throw;
                     }
                 });
+                if (updated != null && link.Snapshot)
+                {
+                    try { sessions.RefreshSnapshot(updated, null, link); }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Snapshot after time import: " + ex.GetType().Name); }
+                }
             }
         }
 

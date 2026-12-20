@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Playnite.SDK.Models;
 using System;
 using System.IO;
@@ -16,6 +17,35 @@ namespace LocalAchievements.Services.NonSteam
         {
             string path = Path.Combine(Folder, game + ".json");
             return File.Exists(path) ? JsonConvert.DeserializeObject<Link>(File.ReadAllText(path)) : null;
+        }
+
+        internal void RepairLaunches(Playnite.SDK.IPlayniteAPI api, Func<Game, bool> eligible, System.Threading.CancellationToken token)
+        {
+            if (!Directory.Exists(Folder)) return;
+            SteamTarget target = null;
+            foreach (var file in Directory.EnumerateFiles(Folder, "*.json"))
+            {
+                if (token.IsCancellationRequested) return;
+                if (!Guid.TryParse(Path.GetFileNameWithoutExtension(file), out var id)) continue;
+                try
+                {
+                    var link = Read(id);
+                    if (link?.Managed == null || link.PlayViaSteam == false || link.Game != id) continue;
+                    var game = api.Database.Games.Get(id);
+                    if (game == null || game.IsRunning || game.IsLaunching || !eligible(game)) continue;
+                    target = target ?? SteamTarget.Detect();
+                    if ((target.Active != 0 ? target.Active : target.Recent) != link.Account ||
+                        !SteamTarget.Protocol(target.Root)) continue;
+                    var plan = new Integration(api, game, Folder, target, link.Account, null, launchOnly: true);
+                    plan.Prepare();
+                    if (!plan.Batch.Paths.Any() || token.IsCancellationRequested) continue;
+                    plan.Apply();
+                }
+                catch (Exception ex)
+                {
+                    AdvancedLogger.Log("[NonSteam] Launch repair skipped: " + ex.GetType().Name);
+                }
+            }
         }
 
         internal void Check(Game game, GameAction action)
@@ -38,19 +68,35 @@ namespace LocalAchievements.Services.NonSteam
         {
             Link link = Read(game.Id);
             if (link == null || (!link.Record && !link.Snapshot)) return;
-            var batch = new FileBatch();
             if (link.Record)
             {
+                var batch = new FileBatch();
                 var end = DateTime.UtcNow;
                 string log = Path.Combine(Folder, "sessions", game.Id.ToString(), end.Ticks + ".json");
                 batch.Put(log, ProgressStore.Json(new { link.Game, link.Id, EndUtc = end, ElapsedSeconds = elapsed, game.Playtime }));
+                batch.Commit(() => Require(SameLink(Read(game.Id), link), "Changed"), () => { }, () => { });
             }
-            if (link.Snapshot)
+            if (link.Snapshot) RefreshSnapshot(game, progressPath, link);
+        }
+
+        private static bool SameLink(Link current, Link expected) =>
+            current != null && JsonConvert.SerializeObject(current) == JsonConvert.SerializeObject(expected);
+
+        internal bool RefreshSnapshot(Game game, string progressPath, Link expected = null)
+        {
+            var link = expected ?? Read(game.Id);
+            if (link == null || !link.Snapshot || link.Game != game.Id) return false;
+            JObject achievements = null;
+            try { achievements = ProgressStore.ReadAchievements(progressPath); }
+            catch (Exception ex)
             {
-                var achievements = ProgressStore.ReadAchievements(progressPath);
-                batch.Put(Path.Combine(Folder, game.Id + ".progress.json"), ProgressStore.Snapshot(game, link, achievements));
+                AdvancedLogger.Log("[NonSteam] Achievement source unavailable: " + ex.GetType().Name);
             }
-            batch.Commit(() => Require(Read(game.Id)?.Id == link.Id, "Changed"), () => { }, () => { });
+            var batch = new FileBatch();
+            ProgressStore.StageSnapshot(batch, Path.Combine(Folder, game.Id + ".progress.json"), game, link, achievements);
+            bool changed = batch.Paths.Any();
+            batch.Commit(() => Require(SameLink(Read(game.Id), link), "Changed"), () => { }, () => { });
+            return changed;
         }
 
         internal int RefreshAllSnapshots(Playnite.SDK.IPlayniteAPI api, Func<Guid, string> getProgressPath)
@@ -67,11 +113,7 @@ namespace LocalAchievements.Services.NonSteam
                     if (link == null || !link.Snapshot || link.Game != gameId) continue;
                     var game = api.Database.Games.Get(gameId);
                     if (game == null) continue;
-                    var achievements = ProgressStore.ReadAchievements(getProgressPath(gameId));
-                    var batch = new FileBatch();
-                    batch.Put(Path.Combine(Folder, gameId + ".progress.json"), ProgressStore.Snapshot(game, link, achievements));
-                    batch.Commit(() => Require(Read(gameId)?.Id == link.Id, "Changed"), () => { }, () => { });
-                    updated++;
+                    if (RefreshSnapshot(game, getProgressPath(gameId), link)) updated++;
                 }
                 catch (Exception ex)
                 {

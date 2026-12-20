@@ -13,7 +13,7 @@ using static LocalAchievements.Services.NonSteam.Messages;
 namespace LocalAchievements.Services.NonSteam
 {
     internal enum ApplyResult { Saved, SteamStarted, SteamStartFailed }
-    internal enum Operation { Save, Bind, Recover, Restore, Unlink, Remove, ClearArt, UndoRemove, RefreshInfo }
+    internal enum Operation { Save, Bind, Recover, Restore, Unlink, Remove, ClearArt, UndoRemove, RefreshInfo, RepairLaunch }
 
     internal sealed partial class Integration
     {
@@ -55,7 +55,7 @@ namespace LocalAchievements.Services.NonSteam
         private ulong desiredSeconds;
         private DateTime? lastPlayed;
 
-        internal Integration(IPlayniteAPI api, Game game, string folder, SteamTarget target, uint account, string progressPath)
+        internal Integration(IPlayniteAPI api, Game game, string folder, SteamTarget target, uint account, string progressPath, bool launchOnly = false)
         {
             this.api = api;
             this.folder = folder;
@@ -78,19 +78,25 @@ namespace LocalAchievements.Services.NonSteam
                 Previous = JsonConvert.DeserializeObject<Link>(ShortcutFile.Utf8.GetString(saved));
                 Require(Previous != null && Previous.Game == game.Id && Previous.Account == account &&
                     string.Equals(Previous.Root, target.Root, StringComparison.OrdinalIgnoreCase), "AccountError");
-                UseSteam = Previous.Managed != null;
+                UseSteam = Previous.PlayViaSteam ?? true;
                 Record = Previous.Record;
                 ImportHigher = Previous.ImportHigher;
                 Snapshot = Previous.Snapshot;
             }
             else
             {
+                UseSteam = true;
                 Record = true;
                 ImportHigher = true;
                 Snapshot = true;
                 TimeMode = File.Exists(Local) ? 2 : 0;
             }
             FileData = ShortcutFile.Parse(Batch.Read(Vdf));
+            if (launchOnly)
+            {
+                Mode = Operation.RepairLaunch;
+                return;
+            }
             foreach (var action in game.GameActions ?? new ObservableCollection<GameAction>())
             {
                 if (action.Type != GameActionType.File && action.Type != GameActionType.URL) continue;
@@ -126,8 +132,18 @@ namespace LocalAchievements.Services.NonSteam
             }
             foreach (var discovered in Launch.DiscoverInstallExecutables(api, game, Actions))
                 Actions.Add(discovered);
-            Selected = Actions.FirstOrDefault(a => a.Exe == Previous?.Exe && a.Args == Previous?.Args)
-                ?? Actions.FirstOrDefault(a => a.Original.IsPlayAction) ?? Actions.FirstOrDefault();
+            Selected = Actions.FirstOrDefault(a => string.Equals(a.Exe, Previous?.Exe, StringComparison.OrdinalIgnoreCase) && a.Args == Previous?.Args);
+            bool legacyAuto = Previous != null && !Previous.PlayViaSteam.HasValue && Previous.CustomSource &&
+                Previous.Original?.Name == Path.GetFileName(Previous.Exe) + " (Auto)" &&
+                string.IsNullOrEmpty(Previous.Args) && Launch.IsProtectedStorePath(Previous.Exe);
+            if (Previous == null || legacyAuto)
+            {
+                var helper = Actions.FirstOrDefault(a => Launch.IsProtectedStorePath(a.Exe) &&
+                    Path.GetFileName(a.Exe).Equals("gamelaunchhelper.exe", StringComparison.OrdinalIgnoreCase) &&
+                    (!legacyAuto || string.Equals(a.Directory, Previous.Directory, StringComparison.OrdinalIgnoreCase)));
+                Selected = helper ?? Selected;
+            }
+            Selected = Selected ?? Actions.FirstOrDefault(a => a.Original.IsPlayAction) ?? Actions.FirstOrDefault();
             Existing = FileData.Entries.SingleOrDefault(n => n.Id == Previous?.Id);
             if (Previous == null && Selected != null)
                 Existing = FileData.Entries.FirstOrDefault(n => Selected.Matches(n) && n.Text("AppName") == name);
@@ -177,7 +193,7 @@ namespace LocalAchievements.Services.NonSteam
             var node = ShortcutFile.Parse(File.ReadAllBytes(Vdf)).Entries.SingleOrDefault(n => n.Id == Previous.Id);
             Require(node != null && Selected != null && Selected.Matches(node) && File.Exists(Selected.Exe) &&
                 node.Text("StartDir").Trim('"') == Selected.Directory &&
-                Game.GameActions.Count(a => a.IsPlayAction) == 1 &&
+                !Game.IncludeLibraryPluginAction && Game.GameActions.Count(a => a.IsPlayAction) == 1 &&
                 Game.GameActions.Any(a => Launch.Valid(a, Previous.Id)), "ActionError");
         }
 
@@ -206,6 +222,23 @@ namespace LocalAchievements.Services.NonSteam
 
         private void PrepareChanges()
         {
+            if (Mode == Operation.RepairLaunch)
+            {
+                Require(Previous?.Managed != null && UseSteam && Launch.Valid(Previous.Managed, Previous.Id), "Changed");
+                Id = Previous.Id;
+                var nodeToRepair = FileData.Entries.SingleOrDefault(n => n.Id == Id);
+                Require(nodeToRepair != null && MatchesLink(nodeToRepair, Previous) && File.Exists(Previous.Exe) &&
+                    Directory.Exists(Previous.Directory), "Changed");
+                replacement = Copies();
+                if (!RepairManagedActions(replacement, Previous, originalLibraryAction))
+                {
+                    replacement = null;
+                    return;
+                }
+                replacementLibraryAction = false;
+                Batch.Put(LinkPath, ProgressStore.Json(Previous));
+                return;
+            }
             if (Mode == Operation.RefreshInfo)
             {
                 Require(Previous != null && Existing != null && MatchesLink(Existing, Previous), "Changed");
@@ -250,7 +283,9 @@ namespace LocalAchievements.Services.NonSteam
                 if (Mode == Operation.Restore)
                 {
                     Previous.Managed = null;
+                    Previous.PlayViaSteam = false;
                     Previous.Repaired = null;
+                    Previous.SuspendedActions = null;
                     Previous.LibraryActionEnabled = null;
                     Batch.Put(LinkPath, ProgressStore.Json(Previous));
                     return;
@@ -306,7 +341,7 @@ namespace LocalAchievements.Services.NonSteam
             {
                 Game = Game.Id, Root = Target.Root, Account = Account, Id = Id, Exe = Selected.Exe,
                 Directory = Selected.Directory, Args = Selected.Args, Original = Selected.Original.GetCopy(),
-                Record = Record, Snapshot = Snapshot, CustomSource = Selected.CustomSelection
+                Record = Record, Snapshot = Snapshot, CustomSource = Selected.CustomSelection, PlayViaSteam = UseSteam
             };
             link.ImportHigher = ImportHigher;
             if (Previous != null)
@@ -342,17 +377,13 @@ namespace LocalAchievements.Services.NonSteam
             {
                 Require(SteamTarget.Protocol(Target.Root), "Protocol");
                 if (replacement == null) replacement = Copies();
-                if (Selected.LibraryAction || Selected.CustomSelection)
-                {
-                    link.LibraryActionEnabled = replacementLibraryAction ?? originalLibraryAction;
-                    replacementLibraryAction = false;
-                }
-                else
+                link.LibraryActionEnabled = replacementLibraryAction ?? originalLibraryAction;
+                replacementLibraryAction = false;
+                if (!Selected.LibraryAction && !Selected.CustomSelection)
                 {
                     var source = replacement.SingleOrDefault(a => SameSource(a, Selected.Original));
                     Require(source != null, "Changed");
                     link.Original = source.GetCopy();
-                    source.IsPlayAction = false;
                 }
                 var repair = Repair ?? Previous?.Repaired;
                 if (repair == null)
@@ -361,7 +392,6 @@ namespace LocalAchievements.Services.NonSteam
                         (a.Path ?? "").IndexOf("rungameid", StringComparison.OrdinalIgnoreCase) >= 0 &&
                         a.Path != ShortcutFile.Url(Id)).ToList();
                     if (staleUrls.Count == 1) repair = staleUrls[0];
-                    else foreach (var stale in staleUrls) stale.IsPlayAction = false;
                 }
                 if (repair != null)
                 {
@@ -371,6 +401,7 @@ namespace LocalAchievements.Services.NonSteam
                     replacement.Remove(oldUrl);
                 }
                 Require(!replacement.Any(a => a.Path == ShortcutFile.Url(Id)), "Duplicate");
+                link.SuspendedActions = SuspendPlayActions(replacement);
                 link.Managed = Selected.Build(Id, T("Play"));
                 replacement.Insert(0, link.Managed);
             }
@@ -379,20 +410,50 @@ namespace LocalAchievements.Services.NonSteam
 
         private void StageSnapshot(Link link)
         {
-            var achievements = Achievements;
-            var previous = Batch.Read(SnapshotPath);
-            if (achievements == null && previous != null)
-            {
-                var saved = JObject.Parse(ShortcutFile.Utf8.GetString(previous));
-                Require(Owned(previous), "Changed");
-                achievements = saved["SuccessStory"] as JObject;
-            }
-            Batch.Put(SnapshotPath, ProgressStore.Snapshot(Game, link, achievements));
+            var activity = Game.LastActivity;
+            if (lastPlayed.HasValue && (!activity.HasValue || lastPlayed > activity)) activity = lastPlayed;
+            ProgressStore.StageSnapshot(Batch, SnapshotPath, Game, link, Achievements, desiredSeconds, activity);
         }
 
         private List<GameAction> Copies() => Game.GameActions?.Select(a => a.GetCopy()).ToList() ?? new List<GameAction>();
         private static bool SameSource(GameAction a, GameAction b) => a.Type == b.Type &&
             a.Path == b.Path && a.Name == b.Name && a.Arguments == b.Arguments && a.WorkingDir == b.WorkingDir;
+
+        internal static bool RepairManagedActions(List<GameAction> actions, Link link, bool libraryEnabled)
+        {
+            var managed = actions.SingleOrDefault(a => a.Type == GameActionType.URL && a.Path == link.Managed.Path);
+            if (managed != null && managed.IsPlayAction && !libraryEnabled && actions.Count(a => a.IsPlayAction) == 1)
+                return false;
+
+            if (managed != null) actions.Remove(managed);
+            if (link.SuspendedActions != null)
+                RestorePlayActions(actions, link.SuspendedActions);
+            else if (!link.LibraryActionEnabled.HasValue && link.Original?.IsPlayAction == true)
+                RestorePlayActions(actions, new[] { link.Original });
+
+            link.LibraryActionEnabled = link.LibraryActionEnabled ?? libraryEnabled;
+            link.SuspendedActions = SuspendPlayActions(actions);
+            var restored = managed ?? link.Managed.GetCopy();
+            restored.IsPlayAction = true;
+            actions.Insert(0, restored);
+            return true;
+        }
+
+        internal static List<GameAction> SuspendPlayActions(List<GameAction> actions)
+        {
+            var suspended = actions.Where(a => a.IsPlayAction).Select(a => a.GetCopy()).ToList();
+            foreach (var action in actions) action.IsPlayAction = false;
+            return suspended;
+        }
+
+        internal static void RestorePlayActions(List<GameAction> actions, IEnumerable<GameAction> suspended)
+        {
+            foreach (var saved in suspended)
+            {
+                var action = actions.FirstOrDefault(a => !a.IsPlayAction && SameSource(a, saved));
+                if (action != null) action.IsPlayAction = true;
+            }
+        }
 
         private void RestoreActions()
         {
@@ -405,6 +466,12 @@ namespace LocalAchievements.Services.NonSteam
             if (managed != null) replacement.Remove(managed);
             if (Previous.Repaired != null && !replacement.Any(a => a.Path == Previous.Repaired.Path))
                 replacement.Add(Previous.Repaired.GetCopy());
+            if (Previous.SuspendedActions != null)
+            {
+                RestorePlayActions(replacement, Previous.SuspendedActions);
+                replacementLibraryAction = Previous.LibraryActionEnabled;
+                return;
+            }
             if (Previous.LibraryActionEnabled.HasValue)
             {
                 replacementLibraryAction = Previous.LibraryActionEnabled.Value;
@@ -504,7 +571,7 @@ namespace LocalAchievements.Services.NonSteam
                 if (Mode == Operation.Restore || Mode == Operation.Unlink || Mode == Operation.ClearArt) return;
                 var saved = ShortcutFile.Parse(File.ReadAllBytes(Vdf)).Entries.SingleOrDefault(n => n.Id == Id);
                 if (Mode == Operation.Remove) { Require(saved == null, "Changed"); return; }
-                if (Mode == Operation.RefreshInfo)
+                if (Mode == Operation.RefreshInfo || Mode == Operation.RepairLaunch)
                 {
                     Require(saved != null && MatchesLink(saved, Previous), "Changed");
                     return;

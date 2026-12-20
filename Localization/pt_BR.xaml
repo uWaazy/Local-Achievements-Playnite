@@ -145,7 +145,7 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSEntry">Atalho Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">Nenhum atalho selecionado</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Ação original · executável</sys:String>
-    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jogar pela Steam (substituir a ação de jogar selecionada de forma reversível)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jogar pela Steam (usar o atalho da Steam como ação de jogar e preservar as ações originais para restauração)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Jogar pela Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Monitorar processos nesta pasta (para launchers, use a pasta do jogo final)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Atraso do monitoramento (ms)</sys:String>
