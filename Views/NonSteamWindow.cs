@@ -40,6 +40,7 @@ namespace LocalAchievements.Views
         private readonly TextBox customArguments = new TextBox();
         private readonly TextBlock customArgumentsLabel = Label(T("Arguments"));
         private readonly CheckBox launch = Option("Launch");
+        private readonly CheckBox routeExtra = Option("RouteExtraActions");
         private readonly CheckBox sessions = Option("Record");
         private readonly CheckBox automatic = Option("Automatic");
         private readonly CheckBox snapshot = Option("Snapshot");
@@ -198,6 +199,9 @@ namespace LocalAchievements.Views
             body.Children.Add(details);
             body.Children.Add(protectedExeWarning);
             body.Children.Add(launch);
+            body.Children.Add(routeExtra);
+            launch.Checked += (s, e) => routeExtra.IsEnabled = mode.SelectedIndex < 3;
+            launch.Unchecked += (s, e) => { routeExtra.IsChecked = false; routeExtra.IsEnabled = false; };
             Field("Watch", watch);
             Field("Delay", delay);
             repairs = plan.Game.GameActions?.Where(a => a.Type == GameActionType.URL &&
@@ -220,6 +224,8 @@ namespace LocalAchievements.Views
             sessions.IsChecked = plan.Record;
             snapshot.IsChecked = plan.Snapshot;
             launch.IsChecked = plan.UseSteam;
+            routeExtra.IsChecked = plan.RouteExtraActions;
+            routeExtra.IsEnabled = plan.UseSteam;
             var buttons = new WrapPanel();
             reviewButton = ButtonFor("Review", () => Run(Review));
             buttons.Children.Add(reviewButton);
@@ -250,8 +256,15 @@ namespace LocalAchievements.Views
                 bool warnProtected = Launch.IsProtectedStorePath(plan.Selected.Exe) &&
                     !Path.GetFileName(plan.Selected.Exe).Equals("gamelaunchhelper.exe", StringComparison.OrdinalIgnoreCase);
                 protectedExeWarning.Visibility = warnProtected ? Visibility.Visible : Visibility.Collapsed;
-                watch.Text = plan.Previous?.Managed?.TrackingPath ?? plan.Selected.Watch;
-                delay.Text = (plan.Previous?.Managed?.InitialTrackingDelay ?? plan.Selected.Delay).ToString();
+                bool sameExe = plan.Previous != null &&
+                    string.Equals(plan.Selected.Exe, plan.Previous.Exe, StringComparison.OrdinalIgnoreCase);
+                string savedWatch = plan.Previous?.Managed?.TrackingPath;
+                watch.Text = sameExe && !string.IsNullOrWhiteSpace(savedWatch) && Directory.Exists(savedWatch)
+                    ? savedWatch
+                    : plan.Selected.Watch;
+                delay.Text = (sameExe && plan.Previous.Managed != null
+                    ? plan.Previous.Managed.InitialTrackingDelay
+                    : plan.Selected.Delay).ToString();
                 if (mode.SelectedIndex >= 0) Run(() => Refresh(selectArt));
             };
             actions.SelectedItem = plan.Selected;
@@ -275,6 +288,7 @@ namespace LocalAchievements.Views
                 customArguments.IsEnabled = editing;
                 foreach (var control in new Control[] { actions, launch, watch, delay, repair, time, automatic, sessions })
                     control.IsEnabled = editing;
+                routeExtra.IsEnabled = editing && launch.IsChecked == true;
                 snapshot.IsEnabled = editing;
                 artPanel.IsEnabled = editing;
                 candidates = plan.Mode == Operation.Recover ? await Task.Run(plan.LostEntries) : plan.FileData.Entries;
@@ -441,14 +455,15 @@ namespace LocalAchievements.Views
                 }
             }
             plan.UseSteam = launch.IsChecked == true;
+            plan.RouteExtraActions = plan.UseSteam && routeExtra.IsChecked == true;
             plan.Record = sessions.IsChecked == true;
             plan.ImportHigher = automatic.IsChecked == true;
             plan.Snapshot = snapshot.IsChecked == true;
             plan.TimeMode = mode.SelectedIndex < 3 ? time.SelectedIndex : 0;
             if (mode.SelectedIndex < 3 && plan.Selected != null && plan.UseSteam)
             {
-                plan.Selected.Watch = watch.Text;
-                Require(int.TryParse(delay.Text, out plan.Selected.Delay), "TrackingError");
+                plan.Selected.Watch = (watch.Text ?? "").Trim().Trim('"');
+                Require(int.TryParse((delay.Text ?? "").Trim(), out plan.Selected.Delay), "TrackingError");
             }
             plan.Repair = repair.SelectedIndex > 0 ? repairs[repair.SelectedIndex - 1] : null;
             await ConfirmAndApply(mode.Text, reviewButton);

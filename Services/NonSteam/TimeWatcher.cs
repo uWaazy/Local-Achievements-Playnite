@@ -92,8 +92,8 @@ namespace LocalAchievements.Services.NonSteam
             foreach (var link in links)
             {
                 var node = shortcuts.Entries.FirstOrDefault(n => n.Id == link.Id);
-                if (node == null || link.Id < 0x80000000 || node.Text("Exe").Trim('"') != link.Exe ||
-                    node.Text("LaunchOptions") != link.Args) continue;
+                if (node == null || link.Id < 0x80000000 || !string.Equals(node.Text("Exe").Trim('"'), link.ShortcutExe, StringComparison.OrdinalIgnoreCase) ||
+                    node.Text("LaunchOptions") != link.ShortcutArgs) continue;
                 var app = VdfText.Child(apps, ShortcutFile.TimeKey(link.Id));
                 if (!int.TryParse(VdfText.Value(app, "Playtime") as string, out int minutes) || minutes <= 0) continue;
                 ulong total = (ulong)minutes * 60;

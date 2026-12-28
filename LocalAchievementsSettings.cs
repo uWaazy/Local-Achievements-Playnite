@@ -9,6 +9,8 @@ namespace LocalAchievements
         private bool enableAutoSyncOnStartup = true;
         private bool selectMissingArtwork = true;
         public bool SelectMissingArtwork { get => selectMissingArtwork; set => SetValue(ref selectMissingArtwork, value); }
+        private bool showSteamLaunchAnimation = false;
+        public bool ShowSteamLaunchAnimation { get => showSteamLaunchAnimation; set => SetValue(ref showSteamLaunchAnimation, value); }
         private bool autoSyncPlaytime = true;
         private bool syncAllSteamGamesPlaytime = false;
         private bool enableSteamPlaytimeEditor = false;

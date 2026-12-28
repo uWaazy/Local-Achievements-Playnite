@@ -1358,13 +1358,96 @@ namespace LocalAchievements
 
         public override void OnGameStarting(OnGameStartingEventArgs args)
         {
-            try { nonSteam.Check(args.Game, args.SourceAction); }
+            try
+            {
+                bool isSteamLaunch = args.Game?.PluginId == SteamPluginId
+                    || (args.SourceAction?.Type == GameActionType.URL
+                        && (args.SourceAction.Path ?? "").StartsWith("steam://", StringComparison.OrdinalIgnoreCase));
+
+                if (nonSteam.TryPrepareExtraActionRoute(PlayniteApi, args.Game, args.SourceAction, out Services.NonSteam.Link link, out Launch resolved))
+                {
+                    args.CancelStartup = true;
+                    isSteamLaunch = true;
+                    AdvancedLogger.Log($"[NonSteam] Routing extra action '{args.SourceAction?.Name}' via Steam shortcut {link.Id}.");
+                    if (!_settingsVM.Settings.ShowSteamLaunchAnimation)
+                        SteamSplashSuppressor.SuppressBriefly(_disposeCts.Token);
+
+                    RedirectExtraActionThroughSteam(args.Game, link, resolved);
+                    return;
+                }
+
+                nonSteam.Check(args.Game, args.SourceAction);
+
+                if (isSteamLaunch && !_settingsVM.Settings.ShowSteamLaunchAnimation)
+                    SteamSplashSuppressor.SuppressBriefly(_disposeCts.Token);
+            }
             catch (Exception ex)
             {
                 args.CancelStartup = true;
                 AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name);
                 PlayniteApi.Dialogs.ShowErrorMessage(ex is InvalidOperationException ? ex.Message : Messages.T("Invalid"), Messages.T("Title"));
             }
+        }
+
+        private void RedirectExtraActionThroughSteam(Game game, Services.NonSteam.Link link, Launch resolved)
+        {
+            var gameId = game.Id;
+            var managedPath = link.Managed.Path;
+            var watchDir = resolved.Watch;
+            var token = _disposeCts.Token;
+
+            Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(250, token);
+                    if (token.IsCancellationRequested) return;
+
+                    var toggled = new List<GameAction>();
+                    GameAction managed = null;
+                    string prevTracking = null;
+
+                    RunOnUI(() =>
+                    {
+                        var dbGame = PlayniteApi.Database.Games.Get(gameId);
+                        if (dbGame?.GameActions == null) return;
+
+                        managed = dbGame.GameActions.FirstOrDefault(a => a.Type == GameActionType.URL && a.Path == managedPath);
+                        if (managed == null) return;
+
+                        prevTracking = managed.TrackingPath;
+                        foreach (var a in dbGame.GameActions)
+                        {
+                            if (!ReferenceEquals(a, managed) && a.IsPlayAction)
+                            {
+                                a.IsPlayAction = false;
+                                toggled.Add(a);
+                            }
+                        }
+
+                        managed.IsPlayAction = true;
+                        if (!string.IsNullOrWhiteSpace(watchDir) && Directory.Exists(watchDir))
+                            managed.TrackingPath = watchDir;
+
+                        PlayniteApi.StartGame(gameId);
+                    });
+
+                    if (managed == null) return;
+
+                    await Task.Delay(2000, token);
+
+                    RunOnUI(() =>
+                    {
+                        managed.TrackingPath = prevTracking;
+                        foreach (var a in toggled) a.IsPlayAction = true;
+                    });
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    AdvancedLogger.Log("[NonSteam] Extra action redirect failed: " + ex.Message);
+                }
+            }, token);
         }
 
         public override void OnGameStarted(OnGameStartedEventArgs args)

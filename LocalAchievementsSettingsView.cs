@@ -225,6 +225,10 @@ namespace LocalAchievements
             var art = new CheckBox { Content = Services.NonSteam.Messages.T("SelectArt") };
             art.SetBinding(CheckBox.IsCheckedProperty, new Binding("Settings.SelectMissingArtwork"));
             panel.Children.Add(art);
+            var steamSplash = new CheckBox { Margin = new Thickness(0, 8, 0, 0) };
+            steamSplash.SetResourceReference(ContentControl.ContentProperty, "LOCLocalAchievementsNSShowLaunchSplash");
+            steamSplash.SetBinding(CheckBox.IsCheckedProperty, new Binding("Settings.ShowSteamLaunchAnimation"));
+            panel.Children.Add(steamSplash);
             var addon = new Button { Content = Services.NonSteam.MillenniumAddon.GetActionLabel(), Margin = new Thickness(0, 8, 0, 4), Padding = new Thickness(14, 5, 14, 5), HorizontalAlignment = HorizontalAlignment.Left };
             addon.Click += (s, e) => manageAddon(() => addon.Dispatcher.Invoke(() => addon.Content = Services.NonSteam.MillenniumAddon.GetActionLabel()));
             panel.Children.Add(addon);

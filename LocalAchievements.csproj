@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Compile Remove="Tests\**\*.cs" />
+    <Compile Remove="LaunchBridge\**\*.cs" />
     <EmbeddedResource Include="bin\MillenniumBuild\out\dev.uwaazy.localachievements.star"
                       LogicalName="LocalAchievements.MillenniumAddon"
                       Condition="Exists('bin\MillenniumBuild\out\dev.uwaazy.localachievements.star')" />
@@ -23,6 +24,14 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
+
+  <Target Name="BuildLaunchBridge" AfterTargets="Build">
+    <MSBuild Projects="LaunchBridge\LocalAchievements.LaunchBridge.csproj" Targets="Restore" Properties="Configuration=$(Configuration);OutputPath=bin\$(Configuration)\net462\;OutDir=bin\$(Configuration)\net462\" />
+    <MSBuild Projects="LaunchBridge\LocalAchievements.LaunchBridge.csproj" Targets="Build" Properties="Configuration=$(Configuration);OutputPath=bin\$(Configuration)\net462\;OutDir=bin\$(Configuration)\net462\">
+      <Output TaskParameter="TargetOutputs" ItemName="LaunchBridgeOutputs" />
+    </MSBuild>
+    <Copy SourceFiles="@(LaunchBridgeOutputs)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(InstallToPlaynite)' == 'true'">
     <Exec Command="robocopy &quot;$(TargetDir.TrimEnd('\'))&quot; &quot;$(AppData)\Playnite\Extensions\LocalAchievements&quot; /E /IS /R:2 /W:1 &amp; if %errorlevel% leq 8 exit 0" />

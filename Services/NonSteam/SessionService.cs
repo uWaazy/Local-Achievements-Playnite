@@ -53,15 +53,62 @@ namespace LocalAchievements.Services.NonSteam
             if (action?.Type != GameActionType.URL) return;
             Link link = Read(game.Id);
             if (link?.Managed == null || (action.Name != link.Managed.Name && action.Path != link.Managed.Path)) return;
+            ValidateSteamLink(game, action, link);
+        }
+
+        internal bool TryPrepareExtraActionRoute(Playnite.SDK.IPlayniteAPI api, Game game, GameAction action, out Link link, out Launch resolved)
+        {
+            link = null;
+            resolved = null;
+            if (game == null || action == null) return false;
+
+            link = Read(game.Id);
+            if (link == null || !link.RouteExtraActions || link.Managed == null || link.PlayViaSteam == false)
+                return false;
+
+            GameAction effectiveAction = action;
+            if (action.Type == GameActionType.URL)
+            {
+                string rawPath = (action.Path ?? "").Trim().Trim('"');
+                if (rawPath.StartsWith("steam://", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(action.Path, link.Managed.Path, StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                string expanded = rawPath;
+                try { expanded = (api.ExpandGameVariables(game, rawPath) ?? rawPath).Trim().Trim('"'); } catch { }
+                if (!expanded.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                effectiveAction = action.GetCopy();
+                effectiveAction.Type = GameActionType.File;
+            }
+            else if (action.Type != GameActionType.File)
+            {
+                return false;
+            }
+
+            ValidateSteamLink(game, link.Managed, link);
+            resolved = Launch.Resolve(api, game, effectiveAction);
+            LaunchBridge.WritePending(Folder, game.Id, resolved);
+            return true;
+        }
+
+        private static void ValidateSteamLink(Game game, GameAction managedAction, Link link)
+        {
             var target = SteamTarget.Detect();
-            Require(link.Game == game.Id && link.Root == target.Root &&
+            Require(link.Game == game.Id && string.Equals(link.Root, target.Root, StringComparison.OrdinalIgnoreCase) &&
                 (target.Active == link.Account || (!SteamTarget.Running() && target.Recent == link.Account)), "AccountError");
-            Require(SteamTarget.Protocol(target.Root) && Launch.Valid(action, link.Id), "Protocol");
+            Require(SteamTarget.Protocol(target.Root) && Launch.Valid(managedAction, link.Id), "Protocol");
             var path = Path.Combine(target.Config(link.Account), "shortcuts.vdf");
             var node = ShortcutFile.Parse(File.ReadAllBytes(path)).Entries.SingleOrDefault(n => n.Id == link.Id);
-            Require(node != null && node.Text("Exe").Trim('"') == link.Exe && File.Exists(link.Exe) &&
-                node.Text("StartDir").Trim('"') == link.Directory && Directory.Exists(link.Directory) &&
-                node.Text("LaunchOptions") == link.Args, "Changed");
+            Require(node != null &&
+                string.Equals(node.Text("Exe").Trim('"'), link.ShortcutExe, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(link.Exe) && File.Exists(link.ShortcutExe) &&
+                string.Equals(node.Text("StartDir").Trim('"'), link.Directory, StringComparison.OrdinalIgnoreCase) &&
+                Directory.Exists(link.Directory) &&
+                node.Text("LaunchOptions") == link.ShortcutArgs, "Changed");
         }
 
         internal void Stopped(Game game, ulong elapsed, string progressPath)

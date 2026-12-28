@@ -60,8 +60,9 @@ namespace LocalAchievements.Services.NonSteam
         private Link restoredLink;
 
         private static bool MatchesLink(ShortcutFile.Node node, Link link) =>
-            node.Id == link.Id && node.Text("Exe").Trim('"') == link.Exe &&
-            node.Text("StartDir").Trim('"') == link.Directory && node.Text("LaunchOptions") == link.Args;
+            node.Id == link.Id && string.Equals(node.Text("Exe").Trim('"'), link.ShortcutExe, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(node.Text("StartDir").Trim('"'), link.Directory, StringComparison.OrdinalIgnoreCase) &&
+            node.Text("LaunchOptions") == link.ShortcutArgs;
 
         private bool Owned(byte[] data)
         {
@@ -137,17 +138,22 @@ namespace LocalAchievements.Services.NonSteam
             ShortcutFile.GameId(Id);
             EnsureUniqueLink();
             var node = ShortcutFile.Parse(backup.Shortcut).Entries.SingleOrDefault();
-            Require(node != null && MatchesLink(node, link) && File.Exists(link.Exe) && Directory.Exists(link.Directory), "Changed");
+            Require(node != null && MatchesLink(node, link) && File.Exists(link.Exe) && File.Exists(link.ShortcutExe) && Directory.Exists(link.Directory), "Changed");
             Require(!FileData.Entries.Any(n => n.Id == Id ||
-                (string.Equals(n.Text("Exe").Trim('"'), link.Exe, StringComparison.OrdinalIgnoreCase) &&
-                n.Text("LaunchOptions") == link.Args &&
+                (string.Equals(n.Text("Exe").Trim('"'), link.ShortcutExe, StringComparison.OrdinalIgnoreCase) &&
+                n.Text("LaunchOptions") == link.ShortcutArgs &&
                 string.Equals(n.Text("AppName"), node.Text("AppName"), StringComparison.OrdinalIgnoreCase))), "Duplicate");
             if (link.Managed != null)
             {
                 Require(backup.ActionsAfter == OriginalActions && backup.LibraryAfter == originalLibraryAction &&
                     Launch.Valid(link.Managed, Id) && SteamTarget.Protocol(Target.Root), "Changed");
                 replacement = Copies();
-                if (link.SuspendedActions != null)
+                if (link.RouteExtraActions)
+                {
+                    SuspendPrimaryPlayAction(replacement, link.Original);
+                    replacementLibraryAction = false;
+                }
+                else if (link.SuspendedActions != null)
                 {
                     SuspendPlayActions(replacement);
                     replacementLibraryAction = false;

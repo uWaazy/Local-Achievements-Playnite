@@ -28,12 +28,21 @@ namespace LocalAchievements.Services.NonSteam
         public bool? LibraryActionEnabled;
         public bool CustomSource;
         public bool? PlayViaSteam;
+        public bool RouteExtraActions;
+        public string BridgeExe;
+        public string BridgeArgs;
         public bool Record;
         public bool ImportHigher;
         public Dictionary<string, string> ArtHashes = new Dictionary<string, string>();
         public bool Snapshot;
         public ulong? ExportedMinutes;
         public ulong? OriginalMinutes;
+
+        [Newtonsoft.Json.JsonIgnore]
+        public string ShortcutExe => RouteExtraActions && !string.IsNullOrEmpty(BridgeExe) ? BridgeExe : Exe;
+
+        [Newtonsoft.Json.JsonIgnore]
+        public string ShortcutArgs => RouteExtraActions && !string.IsNullOrEmpty(BridgeExe) ? (BridgeArgs ?? "") : Args;
     }
 
     internal sealed class Launch
@@ -262,6 +271,14 @@ namespace LocalAchievements.Services.NonSteam
             node.Set("Exe", "\"" + Exe + "\"");
             node.Set("StartDir", "\"" + Directory + "\"");
             node.Set("LaunchOptions", Args);
+        }
+
+        internal void WriteBridge(ShortcutFile.Node node, string name, string bridgeExe, string bridgeArgs)
+        {
+            node.Set("AppName", name);
+            node.Set("Exe", "\"" + bridgeExe + "\"");
+            node.Set("StartDir", "\"" + Directory + "\"");
+            node.Set("LaunchOptions", bridgeArgs ?? "");
         }
 
         internal static bool Valid(GameAction action, uint id) =>

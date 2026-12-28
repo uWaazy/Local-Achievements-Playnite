@@ -40,6 +40,8 @@ namespace LocalAchievements.Services.NonSteam
         private readonly string folder;
         private readonly string name;
         internal bool UseSteam;
+        internal bool RouteExtraActions;
+        internal string BridgeExeOverride { get; set; }
         internal bool Record;
         internal bool ImportHigher { get; set; }
         internal bool Snapshot;
@@ -54,6 +56,8 @@ namespace LocalAchievements.Services.NonSteam
         private bool? replacementLibraryAction;
         private ulong desiredSeconds;
         private DateTime? lastPlayed;
+        private string stagedBridgeExe;
+        private string stagedBridgeArgs;
 
         internal Integration(IPlayniteAPI api, Game game, string folder, SteamTarget target, uint account, string progressPath, bool launchOnly = false)
         {
@@ -79,6 +83,7 @@ namespace LocalAchievements.Services.NonSteam
                 Require(Previous != null && Previous.Game == game.Id && Previous.Account == account &&
                     string.Equals(Previous.Root, target.Root, StringComparison.OrdinalIgnoreCase), "AccountError");
                 UseSteam = Previous.PlayViaSteam ?? true;
+                RouteExtraActions = Previous.RouteExtraActions;
                 Record = Previous.Record;
                 ImportHigher = Previous.ImportHigher;
                 Snapshot = Previous.Snapshot;
@@ -191,10 +196,13 @@ namespace LocalAchievements.Services.NonSteam
             Require(Previous?.Managed != null && !Game.IsRunning && !Game.IsLaunching &&
                 Target.Valid(SteamTarget.Detect(), Account) && SteamTarget.Protocol(Target.Root), "Changed");
             var node = ShortcutFile.Parse(File.ReadAllBytes(Vdf)).Entries.SingleOrDefault(n => n.Id == Previous.Id);
-            Require(node != null && Selected != null && Selected.Matches(node) && File.Exists(Selected.Exe) &&
-                node.Text("StartDir").Trim('"') == Selected.Directory &&
-                !Game.IncludeLibraryPluginAction && Game.GameActions.Count(a => a.IsPlayAction) == 1 &&
-                Game.GameActions.Any(a => Launch.Valid(a, Previous.Id)), "ActionError");
+            bool nodeMatches = node != null && Selected != null && MatchesLink(node, Previous) && File.Exists(Selected.Exe) &&
+                File.Exists(Previous.ShortcutExe) &&
+                node.Text("StartDir").Trim('"') == Selected.Directory;
+            bool actionsOk = !Game.IncludeLibraryPluginAction &&
+                (Previous.RouteExtraActions ? Game.GameActions.Count(a => a.IsPlayAction) >= 1 : Game.GameActions.Count(a => a.IsPlayAction) == 1) &&
+                Game.GameActions.Any(a => Launch.Valid(a, Previous.Id));
+            Require(nodeMatches && actionsOk, "ActionError");
         }
 
         private void EnsureUniqueLink()
@@ -258,7 +266,7 @@ namespace LocalAchievements.Services.NonSteam
                 Require(Previous != null, "Missing");
                 Id = Previous.Id;
                 var current = FileData.Entries.SingleOrDefault(n => n.Id == Id);
-                Require(current != null && current.Text("Exe").Trim('"') == Previous.Exe, "Changed");
+                Require(current != null && current.Text("Exe").Trim('"') == Previous.ShortcutExe, "Changed");
                 foreach (var suffix in Artwork.Suffixes)
                 {
                     if (!Previous.ArtHashes.TryGetValue(suffix, out string digest)) continue;
@@ -320,7 +328,7 @@ namespace LocalAchievements.Services.NonSteam
             else
             {
                 Require(node == null || (Previous != null && node.Id == Previous.Id &&
-                    node.Text("Exe").Trim('"') == Previous.Exe && node.Text("LaunchOptions") == Previous.Args), "BindFirst");
+                    node.Text("Exe").Trim('"') == Previous.ShortcutExe && node.Text("LaunchOptions") == Previous.ShortcutArgs), "BindFirst");
                 if (node == null)
                 {
                     uint id = Previous?.Id ?? ShortcutFile.GenerateId(Selected.Exe, name);
@@ -336,12 +344,29 @@ namespace LocalAchievements.Services.NonSteam
             Require(Previous == null || Previous.Id == Id, "BindFirst");
             Require(!FileData.Entries.Any(n => n != node && Selected.Matches(n) &&
                 string.Equals(n.Text("AppName"), name, StringComparison.OrdinalIgnoreCase)), "Duplicate");
-            if (Mode != Operation.Bind) Selected.Write(node, name);
+
+            bool useBridge = UseSteam && RouteExtraActions && Mode != Operation.Bind;
+            stagedBridgeExe = null;
+            stagedBridgeArgs = null;
+            if (useBridge)
+            {
+                string bridgeExe = !string.IsNullOrWhiteSpace(BridgeExeOverride) ? BridgeExeOverride : LaunchBridge.ExePath();
+                Require(File.Exists(bridgeExe), "BridgeMissing");
+                stagedBridgeExe = Path.GetFullPath(bridgeExe);
+                stagedBridgeArgs = LaunchBridge.BuildArgs(Game.Id, folder);
+                Selected.WriteBridge(node, name, stagedBridgeExe, stagedBridgeArgs);
+            }
+            else if (Mode != Operation.Bind)
+            {
+                Selected.Write(node, name);
+            }
+
             var link = new Link
             {
                 Game = Game.Id, Root = Target.Root, Account = Account, Id = Id, Exe = Selected.Exe,
                 Directory = Selected.Directory, Args = Selected.Args, Original = Selected.Original.GetCopy(),
-                Record = Record, Snapshot = Snapshot, CustomSource = Selected.CustomSelection, PlayViaSteam = UseSteam
+                Record = Record, Snapshot = Snapshot, CustomSource = Selected.CustomSelection, PlayViaSteam = UseSteam,
+                RouteExtraActions = useBridge, BridgeExe = stagedBridgeExe, BridgeArgs = stagedBridgeArgs
             };
             link.ImportHigher = ImportHigher;
             if (Previous != null)
@@ -401,7 +426,9 @@ namespace LocalAchievements.Services.NonSteam
                     replacement.Remove(oldUrl);
                 }
                 Require(!replacement.Any(a => a.Path == ShortcutFile.Url(Id)), "Duplicate");
-                link.SuspendedActions = SuspendPlayActions(replacement);
+                link.SuspendedActions = useBridge
+                    ? SuspendPrimaryPlayAction(replacement, link.Original)
+                    : SuspendPlayActions(replacement);
                 link.Managed = Selected.Build(Id, T("Play"));
                 replacement.Insert(0, link.Managed);
             }
@@ -422,8 +449,15 @@ namespace LocalAchievements.Services.NonSteam
         internal static bool RepairManagedActions(List<GameAction> actions, Link link, bool libraryEnabled)
         {
             var managed = actions.SingleOrDefault(a => a.Type == GameActionType.URL && a.Path == link.Managed.Path);
-            if (managed != null && managed.IsPlayAction && !libraryEnabled && actions.Count(a => a.IsPlayAction) == 1)
+            if (link.RouteExtraActions)
+            {
+                if (managed != null && managed.IsPlayAction && !libraryEnabled)
+                    return false;
+            }
+            else if (managed != null && managed.IsPlayAction && !libraryEnabled && actions.Count(a => a.IsPlayAction) == 1)
+            {
                 return false;
+            }
 
             if (managed != null) actions.Remove(managed);
             if (link.SuspendedActions != null)
@@ -432,7 +466,9 @@ namespace LocalAchievements.Services.NonSteam
                 RestorePlayActions(actions, new[] { link.Original });
 
             link.LibraryActionEnabled = link.LibraryActionEnabled ?? libraryEnabled;
-            link.SuspendedActions = SuspendPlayActions(actions);
+            link.SuspendedActions = link.RouteExtraActions
+                ? SuspendPrimaryPlayAction(actions, link.Original)
+                : SuspendPlayActions(actions);
             var restored = managed ?? link.Managed.GetCopy();
             restored.IsPlayAction = true;
             actions.Insert(0, restored);
@@ -443,6 +479,19 @@ namespace LocalAchievements.Services.NonSteam
         {
             var suspended = actions.Where(a => a.IsPlayAction).Select(a => a.GetCopy()).ToList();
             foreach (var action in actions) action.IsPlayAction = false;
+            return suspended;
+        }
+
+        internal static List<GameAction> SuspendPrimaryPlayAction(List<GameAction> actions, GameAction primary)
+        {
+            var suspended = new List<GameAction>();
+            if (primary == null) return suspended;
+            var match = actions.FirstOrDefault(a => a.IsPlayAction && SameSource(a, primary));
+            if (match != null)
+            {
+                suspended.Add(match.GetCopy());
+                match.IsPlayAction = false;
+            }
             return suspended;
         }
 
@@ -581,8 +630,12 @@ namespace LocalAchievements.Services.NonSteam
                     Require(saved != null && MatchesLink(saved, restoredLink), "Changed");
                     return;
                 }
-                Require(saved != null && Selected.Matches(saved) && File.Exists(Selected.Exe) &&
-                    string.Equals(saved.Text("StartDir").Trim('"'), Selected.Directory, StringComparison.OrdinalIgnoreCase), "Changed");
+                bool savedMatches = saved != null && File.Exists(Selected.Exe) &&
+                    string.Equals(saved.Text("StartDir").Trim('"'), Selected.Directory, StringComparison.OrdinalIgnoreCase) &&
+                    (stagedBridgeExe != null
+                        ? string.Equals(saved.Text("Exe").Trim('"'), stagedBridgeExe, StringComparison.OrdinalIgnoreCase) && saved.Text("LaunchOptions") == stagedBridgeArgs
+                        : Selected.Matches(saved));
+                Require(savedMatches, "Changed");
                 foreach (var art in Images.Where(a => a.Selected && a.Bytes != null))
                 {
                     string path = Path.Combine(Grid, Id + art.Suffix + ".png");

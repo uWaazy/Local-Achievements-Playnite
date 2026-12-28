@@ -146,6 +146,9 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">No shortcut selected</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Source action · executable</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Play via Steam (use the Steam shortcut as the play action, with reversible original actions)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRouteExtraActions">Route extra Playnite play actions through this Steam shortcut (uses Launch Bridge; keeps manual actions visible)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBridgeMissing">LocalAchievements.LaunchBridge.exe was not found in the plugin folder. Rebuild or reinstall the plugin.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSShowLaunchSplash">Show Steam launch popup ("Launching game...") when starting via Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Play via Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Track processes in this folder (use the final game folder for launchers)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Tracking delay (ms)</sys:String>

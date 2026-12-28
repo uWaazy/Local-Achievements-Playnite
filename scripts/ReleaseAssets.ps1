@@ -34,7 +34,7 @@ if ($PackageDir) {
 
 $package = [IO.Compression.ZipFile]::OpenRead($stagedPext)
 try {
-    foreach ($name in 'extension.yaml','LocalAchievements.dll','icon.png','Localization/en_US.xaml','Localization/es_ES.xaml','Localization/pt_BR.xaml') {
+    foreach ($name in 'extension.yaml','LocalAchievements.dll','LocalAchievements.LaunchBridge.exe','icon.png','Localization/en_US.xaml','Localization/es_ES.xaml','Localization/pt_BR.xaml') {
         $entries = @($package.Entries | Where-Object { $_.FullName.Replace('\','/') -ceq $name })
         if ($entries.Count -ne 1 -or !$entries[0].Length) { throw "Missing or ambiguous package entry: $name" }
     }

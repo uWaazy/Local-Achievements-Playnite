@@ -146,6 +146,9 @@
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSNone">Nenhum atalho selecionado</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSAction">Ação original · executável</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSLaunch">Jogar pela Steam (usar o atalho da Steam como ação de jogar e preservar as ações originais para restauração)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSRouteExtraActions">Rotear ações extras do Playnite por este atalho da Steam (usa o Launch Bridge e preserva suas ações manuais)</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSBridgeMissing">LocalAchievements.LaunchBridge.exe não foi encontrado na pasta do plugin. Recompile ou reinstale o plugin.</sys:String>
+    <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSShowLaunchSplash">Exibir janela/animação de inicialização da Steam ("Iniciando o jogo...") ao abrir pela Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSPlay">Jogar pela Steam</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSWatch">Monitorar processos nesta pasta (para launchers, use a pasta do jogo final)</sys:String>
     <sys:String xml:space="preserve" x:Key="LOCLocalAchievementsNSDelay">Atraso do monitoramento (ms)</sys:String>
