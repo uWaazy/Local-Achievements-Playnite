@@ -105,7 +105,7 @@ namespace LocalAchievements.Services
         {
             try
             {
-                string steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString().Replace('/', Path.DirectorySeparatorChar);
+                string steamPath = GetSteamPath();
                 if (string.IsNullOrEmpty(steamPath) || string.IsNullOrEmpty(game.GameId)) return false;
 
                 string luaPath = Path.Combine(steamPath, "config", "stplug-in", $"{game.GameId}.lua");
@@ -118,7 +118,7 @@ namespace LocalAchievements.Services
 
         private static string GetSteamPath()
         {
-            return Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString().Replace('/', Path.DirectorySeparatorChar);
+            return SteamAccount.ResolveSteamPath();
         }
 
         private static readonly object statusLock = new object();
@@ -451,8 +451,8 @@ namespace LocalAchievements.Services
                 sb.AppendLine($"PluginId: {game.PluginId}{pluginNote}");
                 sb.AppendLine($"InstallDirectory: {(string.IsNullOrEmpty(game.InstallDirectory) ? "-" : game.InstallDirectory)}");
 
-                string steamPath = GetSteamPath();
-                sb.AppendLine($"Steam path: {steamPath ?? "NOT FOUND"}");
+                string steamPath = SteamAccount.ResolveSteamPath(out string steamPathSource);
+                sb.AppendLine($"Steam path: {(steamPath == null ? "NOT FOUND" : AdvancedLogger.SanitizeText(steamPath) + $" (source: {steamPathSource})")}");
 
                 Dictionary<string, DateTime> localAch = new Dictionary<string, DateTime>();
 

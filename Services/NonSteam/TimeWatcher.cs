@@ -51,7 +51,7 @@ namespace LocalAchievements.Services.NonSteam
                         var link = sessions.Read(id);
                         if (link?.ImportHigher == true && link.Game == id) links.Add(link);
                     }
-                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Link read: " + AdvancedLogger.FormatException(ex)); }
                 }
 
                 lock (gate)
@@ -76,10 +76,10 @@ namespace LocalAchievements.Services.NonSteam
                     }
                     if (target.Active != 0 && target.Active != group.Key) continue;
                     try { Import(config, group); }
-                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Time import: " + AdvancedLogger.FormatException(ex)); }
                 }
             }
-            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Time watcher scan: " + AdvancedLogger.FormatException(ex)); }
             finally { lock (gate) scanning = false; }
         }
 
@@ -127,7 +127,7 @@ namespace LocalAchievements.Services.NonSteam
                 if (updated != null && link.Snapshot)
                 {
                     try { sessions.RefreshSnapshot(updated, null, link); }
-                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Snapshot after time import: " + ex.GetType().Name); }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Snapshot after time import: " + AdvancedLogger.FormatException(ex)); }
                 }
             }
         }

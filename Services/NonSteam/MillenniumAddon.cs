@@ -80,7 +80,7 @@ namespace LocalAchievements.Services.NonSteam
             }
             catch (Exception ex)
             {
-                AdvancedLogger.Log("[NonSteam] Addon " + ex.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] Addon: " + AdvancedLogger.FormatException(ex));
                 api.Dialogs.ShowErrorMessage(ex is InvalidOperationException ? ex.Message : T("AddonFailed"), T("ManageAddon"));
             }
             finally { busy = false; }

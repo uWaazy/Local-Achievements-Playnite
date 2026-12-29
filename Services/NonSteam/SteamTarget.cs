@@ -89,19 +89,12 @@ namespace LocalAchievements.Services.NonSteam
 
         internal static SteamTarget Detect()
         {
-            string exe = Registry.GetValue(RegistryPath, "SteamExe", null) as string;
-            var paths = new Dictionary<string, string>
+            string root = SteamAccount.ResolveSteamPath(out string source);
+            if (!string.IsNullOrEmpty(root))
             {
-                ["SteamExe"] = string.IsNullOrEmpty(exe) ? null : Path.GetDirectoryName(exe),
-                ["SteamPath"] = Registry.GetValue(RegistryPath, "SteamPath", null) as string,
-                ["InstallPath"] = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string
-            };
-            foreach (var pair in paths)
-            {
-                if (string.IsNullOrWhiteSpace(pair.Value) || !File.Exists(Path.Combine(pair.Value, "steam.exe"))) continue;
                 var active = Registry.GetValue(RegistryPath + @"\ActiveProcess", "ActiveUser", null);
-                var target = Scan(Path.GetFullPath(pair.Value), active is int id ? unchecked((uint)id) : 0);
-                target.Source = pair.Key;
+                var target = Scan(root, active is int id ? unchecked((uint)id) : 0);
+                target.Source = source;
                 return target;
             }
             throw new InvalidOperationException(Messages.T("NoSteam"));

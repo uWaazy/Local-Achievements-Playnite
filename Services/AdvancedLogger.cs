@@ -68,5 +68,51 @@ namespace LocalAchievements.Services
 
         public static void LogBinaryDump(byte[] fileBytes) { }
         public static void LogMatchAttempt(string apiName, byte[] apiNameBytes, bool matchFound) { }
+
+        public static string SanitizeText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            string cleaned = text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ');
+            try
+            {
+                string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (!string.IsNullOrEmpty(profile))
+                {
+                    cleaned = ReplaceIgnoreCase(cleaned, profile, "%USERPROFILE%");
+                    string forward = profile.Replace('\\', '/');
+                    if (forward != profile)
+                        cleaned = ReplaceIgnoreCase(cleaned, forward, "%USERPROFILE%");
+                }
+            }
+            catch { }
+            return cleaned;
+        }
+
+        public static string FormatException(Exception ex)
+        {
+            if (ex == null) return "Unknown error";
+            string type = ex.GetType().Name;
+            string msg = SanitizeText(ex.Message)?.Trim();
+            return string.IsNullOrEmpty(msg) ? type : $"{type}: {msg}";
+        }
+
+        private static string ReplaceIgnoreCase(string input, string oldValue, string newValue)
+        {
+            if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(oldValue)) return input;
+            int idx = input.IndexOf(oldValue, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return input;
+
+            var sb = new System.Text.StringBuilder(input.Length);
+            int pos = 0;
+            while (idx >= 0)
+            {
+                sb.Append(input, pos, idx - pos);
+                sb.Append(newValue);
+                pos = idx + oldValue.Length;
+                idx = input.IndexOf(oldValue, pos, StringComparison.OrdinalIgnoreCase);
+            }
+            sb.Append(input, pos, input.Length - pos);
+            return sb.ToString();
+        }
     }
 }

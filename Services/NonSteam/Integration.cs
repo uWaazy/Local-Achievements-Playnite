@@ -107,7 +107,7 @@ namespace LocalAchievements.Services.NonSteam
                 if (action.Type != GameActionType.File && action.Type != GameActionType.URL) continue;
                 if (action.Type == GameActionType.URL && !(action.Path ?? "").StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase)) continue;
                 try { Actions.Add(Launch.Resolve(api, game, action)); }
-                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Action resolve skipped: " + AdvancedLogger.FormatException(ex)); }
             }
             if (game.PluginId != Guid.Empty && (originalLibraryAction || Previous?.LibraryActionEnabled.HasValue == true))
             {
@@ -119,11 +119,11 @@ namespace LocalAchievements.Services.NonSteam
                         foreach (var controller in library.GetPlayActions(new GetPlayActionsArgs { Game = game }).OfType<AutomaticPlayController>())
                         {
                             try { Actions.Add(Launch.ResolveController(api, game, controller)); }
-                            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Library action " + ex.GetType().Name); }
+                            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Library action: " + AdvancedLogger.FormatException(ex)); }
                         }
                     }
                 }
-                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Library actions " + ex.GetType().Name); }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Library actions: " + AdvancedLogger.FormatException(ex)); }
             }
             if (Previous?.CustomSource == true && Previous.Original != null)
             {
@@ -133,7 +133,7 @@ namespace LocalAchievements.Services.NonSteam
                     custom.CustomSelection = true;
                     Actions.Add(custom);
                 }
-                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Saved action " + ex.GetType().Name); }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Saved action: " + AdvancedLogger.FormatException(ex)); }
             }
             foreach (var discovered in Launch.DiscoverInstallExecutables(api, game, Actions))
                 Actions.Add(discovered);
@@ -153,7 +153,7 @@ namespace LocalAchievements.Services.NonSteam
             if (Previous == null && Selected != null)
                 Existing = FileData.Entries.FirstOrDefault(n => Selected.Matches(n) && n.Text("AppName") == name);
             try { Achievements = ProgressStore.ReadAchievements(progressPath); }
-            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+            catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Achievements read: " + AdvancedLogger.FormatException(ex)); }
             for (int i = 0; i < Artwork.Suffixes.Length; i++)
             {
                 string suffix = Artwork.Suffixes[i];
@@ -654,7 +654,7 @@ namespace LocalAchievements.Services.NonSteam
             }
             catch (Exception ex)
             {
-                AdvancedLogger.Log("[NonSteam] Steam start failed: " + ex.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] Steam start failed: " + AdvancedLogger.FormatException(ex));
                 return ApplyResult.SteamStartFailed;
             }
         }

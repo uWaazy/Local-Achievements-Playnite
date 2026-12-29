@@ -599,7 +599,7 @@ namespace LocalAchievements
                 catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] Addon update check failed: " + ex.GetType().Name);
+                    AdvancedLogger.Log("[NonSteam] Addon update check failed: " + AdvancedLogger.FormatException(ex));
                 }
             }, token);
         }
@@ -1384,7 +1384,7 @@ namespace LocalAchievements
             catch (Exception ex)
             {
                 args.CancelStartup = true;
-                AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] Launch check failed: " + AdvancedLogger.FormatException(ex));
                 PlayniteApi.Dialogs.ShowErrorMessage(ex is InvalidOperationException ? ex.Message : Messages.T("Invalid"), Messages.T("Title"));
             }
         }
@@ -1445,7 +1445,7 @@ namespace LocalAchievements
                 catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] Extra action redirect failed: " + ex.Message);
+                    AdvancedLogger.Log("[NonSteam] Extra action redirect failed: " + AdvancedLogger.FormatException(ex));
                 }
             }, token);
         }
@@ -1476,7 +1476,7 @@ namespace LocalAchievements
                         nonSteam.Stopped(args.Game, args.ElapsedSeconds, _customRunnerService.GetSuccessStoryJsonPath(args.Game.Id));
                     }
                     catch (OperationCanceledException) { }
-                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] " + ex.GetType().Name); }
+                    catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Stop session failed: " + AdvancedLogger.FormatException(ex)); }
                 }, token);
             }
             if (args.Game.PluginId == Guid.Empty && _syncService.IsSteamToolsGame(args.Game))
@@ -1564,7 +1564,7 @@ namespace LocalAchievements
                     nonSteam.RepairLaunches(PlayniteApi,
                         game => game.PluginId != SteamPluginId && !_syncService.IsSteamToolsGame(game), repairToken);
                 }
-                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Launch repair scan: " + ex.GetType().Name); }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] Launch repair scan: " + AdvancedLogger.FormatException(ex)); }
             }, repairToken);
             PlayniteApi.Database.Games.ItemCollectionChanged += Games_ItemCollectionChanged;
 

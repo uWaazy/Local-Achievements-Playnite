@@ -53,7 +53,7 @@ namespace LocalAchievements.Services
 
             try
             {
-                string steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString()?.Replace('/', Path.DirectorySeparatorChar);
+                string steamPath = SteamAccount.ResolveSteamPath();
                 if (string.IsNullOrEmpty(steamPath))
                 {
                     error = "Steam installation path not found.";
@@ -115,7 +115,7 @@ namespace LocalAchievements.Services
             {
                 if (game == null || string.IsNullOrEmpty(game.GameId)) return null;
 
-                string steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString()?.Replace('/', Path.DirectorySeparatorChar);
+                string steamPath = SteamAccount.ResolveSteamPath();
                 if (string.IsNullOrEmpty(steamPath)) return null;
 
                 string userdata = Path.Combine(steamPath, "userdata");
@@ -149,7 +149,7 @@ namespace LocalAchievements.Services
                     return false;
                 }
 
-                string steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString()?.Replace('/', Path.DirectorySeparatorChar);
+                string steamPath = SteamAccount.ResolveSteamPath();
                 if (string.IsNullOrEmpty(steamPath))
                 {
                     error = "Steam installation path not found.";
@@ -220,7 +220,7 @@ namespace LocalAchievements.Services
             {
                 if (string.IsNullOrEmpty(game.GameId)) return PlaytimeSyncResult.NotSupported;
 
-                string steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null)?.ToString()?.Replace('/', Path.DirectorySeparatorChar);
+                string steamPath = SteamAccount.ResolveSteamPath();
                 if (string.IsNullOrEmpty(steamPath)) return PlaytimeSyncResult.NotSupported;
 
                 string userdata = Path.Combine(steamPath, "userdata");

@@ -91,7 +91,7 @@ namespace LocalAchievements.Views
             try { await work(); }
             catch (Exception error)
             {
-                AdvancedLogger.Log("[NonSteam] " + error.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] UI operation failed: " + AdvancedLogger.FormatException(error));
                 string message = error is InvalidOperationException || error is IOException && !(error is InvalidDataException)
                     ? error.Message : T("Invalid");
                 api.Dialogs.ShowErrorMessage(message, T("Title"));
@@ -383,7 +383,7 @@ namespace LocalAchievements.Views
             {
                 ulong? minutes = null;
                 try { if (id != 0) minutes = plan.SteamMinutes(id); }
-                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] localconfig.vdf " + ex.GetType().Name); }
+                catch (Exception ex) { AdvancedLogger.Log("[NonSteam] localconfig.vdf: " + AdvancedLogger.FormatException(ex)); }
                 var images = new List<Artwork>();
                 foreach (var original in plan.Sources)
                 {

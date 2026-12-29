@@ -43,7 +43,7 @@ namespace LocalAchievements.Services.NonSteam
                 }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] Launch repair skipped: " + ex.GetType().Name);
+                    AdvancedLogger.Log("[NonSteam] Launch repair skipped: " + AdvancedLogger.FormatException(ex));
                 }
             }
         }
@@ -137,7 +137,7 @@ namespace LocalAchievements.Services.NonSteam
             try { achievements = ProgressStore.ReadAchievements(progressPath); }
             catch (Exception ex)
             {
-                AdvancedLogger.Log("[NonSteam] Achievement source unavailable: " + ex.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] Achievement source unavailable: " + AdvancedLogger.FormatException(ex));
             }
             var batch = new FileBatch();
             ProgressStore.StageSnapshot(batch, Path.Combine(Folder, game.Id + ".progress.json"), game, link, achievements);
@@ -164,7 +164,7 @@ namespace LocalAchievements.Services.NonSteam
                 }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] Snapshot refresh skipped for " + gameId + ": " + ex.GetType().Name);
+                    AdvancedLogger.Log("[NonSteam] Snapshot refresh skipped for " + gameId + ": " + AdvancedLogger.FormatException(ex));
                 }
             }
             if (updated > 0)

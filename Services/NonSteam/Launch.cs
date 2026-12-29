@@ -176,7 +176,7 @@ namespace LocalAchievements.Services.NonSteam
             }
             catch (Exception ex)
             {
-                AdvancedLogger.Log("[NonSteam] ResolveShortcutLink " + ex.GetType().Name);
+                AdvancedLogger.Log("[NonSteam] ResolveShortcutLink: " + AdvancedLogger.FormatException(ex));
                 return null;
             }
         }
@@ -217,7 +217,7 @@ namespace LocalAchievements.Services.NonSteam
                 }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] DiscoverInstallExecutables " + ex.GetType().Name);
+                    AdvancedLogger.Log("[NonSteam] DiscoverInstallExecutables: " + AdvancedLogger.FormatException(ex));
                 }
             }
 
@@ -255,7 +255,7 @@ namespace LocalAchievements.Services.NonSteam
                 }
                 catch (Exception ex)
                 {
-                    AdvancedLogger.Log("[NonSteam] Discover candidate " + ex.GetType().Name);
+                    AdvancedLogger.Log("[NonSteam] Discover candidate: " + AdvancedLogger.FormatException(ex));
                 }
             }
             return found;
